@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { ExpenseTag } from '../types/ledger';
-import { CURATED_COLORS } from '../data/seedData';
+import { TAG_COLORS } from '../data/seedData';
 import { formatNumber } from '../utils/format';
 
 interface TagModalProps {
@@ -20,7 +20,7 @@ export function TagModal({
   onSave,
 }: TagModalProps) {
   const [name, setName] = useState('');
-  const [color, setColor] = useState(CURATED_COLORS[0].hex);
+  const [color, setColor] = useState(TAG_COLORS[0].hex);
   const [targetInput, setTargetInput] = useState('');
   const [error, setError] = useState('');
 
@@ -32,7 +32,7 @@ export function TagModal({
       setTargetInput(editingTag.monthlyTarget ? formatNumber(editingTag.monthlyTarget) : '');
     } else {
       setName('');
-      setColor(CURATED_COLORS[existingNames.length % CURATED_COLORS.length].hex);
+      setColor(TAG_COLORS[existingNames.length % TAG_COLORS.length].hex);
       setTargetInput('');
     }
     setError('');
@@ -147,20 +147,55 @@ export function TagModal({
           </div>
 
           <div>
-            <span className="block text-xs font-medium text-[#382b1d] mb-2">차트 구분 색상</span>
-            <div className="flex items-center gap-2">
-              {CURATED_COLORS.map((swatch) => (
-                <button
-                  key={swatch.id}
-                  type="button"
-                  onClick={() => setColor(swatch.hex)}
-                  aria-label={swatch.label}
-                  className={`w-7 h-7 rounded-md transition-transform ${
-                    color === swatch.hex ? 'ring-2 ring-offset-2 ring-offset-[#f0e5c8] ring-[#1f160d] scale-105' : ''
-                  }`}
-                  style={{ backgroundColor: swatch.hex }}
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-medium text-[#382b1d]">차트 구분 색상</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[#5c4932]">
+                <span
+                  className="w-3 h-3 rounded-xs border border-[#1f160d]/60 shrink-0"
+                  style={{ backgroundColor: color }}
+                  aria-hidden="true"
                 />
-              ))}
+                <span>{color.toUpperCase()}</span>
+              </span>
+            </div>
+            <div className="grid grid-cols-6 sm:grid-cols-8 gap-2">
+              {TAG_COLORS.map((swatch) => {
+                const isSelected = color.toLowerCase() === swatch.hex.toLowerCase();
+                return (
+                  <button
+                    key={swatch.id}
+                    type="button"
+                    onClick={() => setColor(swatch.hex)}
+                    title={swatch.label}
+                    aria-label={swatch.label}
+                    aria-pressed={isSelected}
+                    className={`w-full aspect-square max-w-[34px] mx-auto rounded-md border border-[#1f160d]/25 transition-transform ${
+                      isSelected
+                        ? 'ring-2 ring-offset-2 ring-offset-[#f0e5c8] ring-[#1f160d] scale-105 border-[#1f160d]'
+                        : 'hover:scale-105'
+                    }`}
+                    style={{ backgroundColor: swatch.hex }}
+                  />
+                );
+              })}
+            </div>
+            <div className="mt-2.5 flex items-center justify-between gap-2">
+              <span className="text-xs text-[#5c4932]">원하는 색이 없으면 직접 선택</span>
+              <label className="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#382b1d] bg-[#f5ecd4] hover:bg-[#e8d9b5] border border-[#1f160d]/75 rounded-md cursor-pointer whitespace-nowrap">
+                <span
+                  className="w-3.5 h-3.5 rounded-xs border border-[#1f160d]/60 shrink-0"
+                  style={{ backgroundColor: color }}
+                  aria-hidden="true"
+                />
+                <span>직접 선택</span>
+                <input
+                  type="color"
+                  value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : TAG_COLORS[0].hex}
+                  onChange={(e) => setColor(e.target.value.toUpperCase())}
+                  aria-label="차트 구분 색상 직접 선택"
+                  className="sr-only"
+                />
+              </label>
             </div>
           </div>
 

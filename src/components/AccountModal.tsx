@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { AccountPurpose, BankAccount } from '../types/ledger';
-import { ACCOUNT_PURPOSES, BANK_PRESETS, CURATED_COLORS } from '../data/seedData';
+import { ACCOUNT_COLORS, ACCOUNT_PURPOSES, BANK_PRESETS } from '../data/seedData';
 import { formatNumber } from '../utils/format';
 
 interface AccountModalProps {
@@ -22,7 +22,7 @@ export function AccountModal({
   const [lastFour, setLastFour] = useState('');
   const [purpose, setPurpose] = useState<AccountPurpose>('사업용');
   const [monthlyLimitInput, setMonthlyLimitInput] = useState('');
-  const [color, setColor] = useState(CURATED_COLORS[1].hex);
+  const [color, setColor] = useState(ACCOUNT_COLORS[1].hex);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export function AccountModal({
       setLastFour('');
       setPurpose('사업용');
       setMonthlyLimitInput('');
-      setColor(CURATED_COLORS[1].hex);
+      setColor(ACCOUNT_COLORS[1].hex);
     }
     setError('');
   }, [isOpen, editingAccount]);
@@ -227,7 +227,7 @@ export function AccountModal({
           <div>
             <span className="block text-xs font-medium text-[#382b1d] mb-2">구분 색상</span>
             <div className="flex items-center gap-2">
-              {CURATED_COLORS.map((swatch) => (
+              {ACCOUNT_COLORS.map((swatch) => (
                 <button
                   key={swatch.id}
                   type="button"

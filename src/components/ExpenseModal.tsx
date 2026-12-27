@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { BankAccount, ExpenseItem, ExpenseTag, ExpenseType } from '../types/ledger';
-import { CURATED_COLORS } from '../data/seedData';
+import { TAG_COLORS } from '../data/seedData';
 import { formatKRW, formatNumber, getTodayISO } from '../utils/format';
 import { extractExpensesFromPhoto } from '../utils/extractExpensesClient';
 
@@ -508,7 +508,7 @@ export function ExpenseModal({
       setNewTagName('');
       return;
     }
-    const color = CURATED_COLORS[tags.length % CURATED_COLORS.length].hex;
+    const color = TAG_COLORS[tags.length % TAG_COLORS.length].hex;
     try {
       const created = await onCreateInlineTag(trimmed, color);
       setSelectedTagIds((prev) => (prev.includes(created.id) ? prev : [...prev, created.id]));
@@ -728,7 +728,7 @@ export function ExpenseModal({
       setPopoverNewTagName('');
       return;
     }
-    const color = CURATED_COLORS[tags.length % CURATED_COLORS.length].hex;
+    const color = TAG_COLORS[tags.length % TAG_COLORS.length].hex;
     try {
       const created = await onCreateInlineTag(trimmed, color);
       setBatchRows((prev) =>

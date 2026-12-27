@@ -138,8 +138,12 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Prevent iOS Safari date inputs from overflowing narrow containers or overlapping siblings */
-input[type="date"] {
+/* Prevent iOS Safari date/time inputs from overflowing narrow containers or overlapping siblings */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"],
+input[type="week"] {
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
@@ -147,7 +151,11 @@ input[type="date"] {
   appearance: none;
 }
 
-input[type="date"]::-webkit-date-and-time-value {
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value,
+input[type="datetime-local"]::-webkit-date-and-time-value,
+input[type="month"]::-webkit-date-and-time-value,
+input[type="week"]::-webkit-date-and-time-value {
   text-align: left;
   margin: 0;
 }
@@ -162,7 +170,11 @@ input[type="date"]::-webkit-date-and-time-value {
     font-size: 16px;
   }
 
-  input[type="date"] {
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="month"],
+  input[type="week"] {
     min-height: 42px;
     line-height: 1.25;
   }

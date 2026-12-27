@@ -22,7 +22,8 @@ export const ACCOUNT_PURPOSES: AccountPurpose[] = [
   '개인용',
 ];
 
-export const CURATED_COLORS = [
+// Account colors: deep, restrained tones clearly distinct from bright tag chart colors
+export const ACCOUNT_COLORS = [
   { id: 'slate', label: '슬레이트', hex: '#334155' },
   { id: 'cobalt', label: '코발트', hex: '#2563EB' },
   { id: 'teal', label: '딥틸', hex: '#0F766E' },
@@ -31,6 +32,34 @@ export const CURATED_COLORS = [
   { id: 'indigo', label: '인디고', hex: '#4338CA' },
   { id: 'emerald', label: '포레스트', hex: '#15803D' },
   { id: 'stone', label: '스톤', hex: '#57534E' },
+];
+
+// Tag chart colors: 24 bright, cheerful hues for easy distinction across many tags
+export const TAG_COLORS = [
+  { id: 'coral', label: '코랄 레드', hex: '#F87171' },
+  { id: 'bright_rose', label: '브라이트 로즈', hex: '#FB7185' },
+  { id: 'hot_pink', label: '핫 핑크', hex: '#F472B6' },
+  { id: 'rose_magenta', label: '로즈 마젠타', hex: '#EC4899' },
+  { id: 'fuchsia', label: '푸시아', hex: '#E879F9' },
+  { id: 'orchid', label: '오키드 퍼플', hex: '#C084FC' },
+  { id: 'violet', label: '소프트 바이올렛', hex: '#A78BFA' },
+  { id: 'periwinkle', label: '페리윙클', hex: '#818CF8' },
+  { id: 'bright_blue', label: '브라이트 블루', hex: '#3B82F6' },
+  { id: 'sky', label: '스카이 블루', hex: '#60A5FA' },
+  { id: 'cerulean', label: '세룰리안', hex: '#38BDF8' },
+  { id: 'aqua', label: '아쿠아', hex: '#22D3EE' },
+  { id: 'turquoise', label: '터쿼이즈', hex: '#2DD4BF' },
+  { id: 'mint_teal', label: '청록 민트', hex: '#14B8A6' },
+  { id: 'emerald_mint', label: '에메랄드 민트', hex: '#34D399' },
+  { id: 'spring_green', label: '스프링 그린', hex: '#4ADE80' },
+  { id: 'lime', label: '라임', hex: '#A3E635' },
+  { id: 'yellow_green', label: '연두', hex: '#84CC16' },
+  { id: 'sun_yellow', label: '썬 옐로우', hex: '#FACC15' },
+  { id: 'warm_gold', label: '웜 골드', hex: '#FBBF24' },
+  { id: 'tangerine', label: '탠저린', hex: '#FB923C' },
+  { id: 'apricot_orange', label: '살구 오렌지', hex: '#F97316' },
+  { id: 'salmon', label: '살몬 피치', hex: '#FDBA74' },
+  { id: 'peach', label: '피치 핑크', hex: '#FDA4AF' },
 ];
 
 export const SEED_ACCOUNTS: BankAccount[] = [

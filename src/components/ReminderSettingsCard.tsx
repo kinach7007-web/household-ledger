@@ -431,7 +431,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
           </div>
 
           {/* Time picker */}
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="reminder-time"
               className="block text-xs font-medium text-[#382b1d] mb-1.5"
@@ -443,7 +443,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
               type="time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
+              className="block w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 text-sm font-sans sm:font-mono tabular-nums text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
             />
           </div>
         </div>
