@@ -1,9 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#0F172A"/>
-  <rect x="118" y="104" width="276" height="304" rx="34" fill="#FFFFFF"/>
-  <rect x="118" y="104" width="52" height="304" rx="18" fill="#2563EB"/>
-  <rect x="202" y="168" width="150" height="24" rx="12" fill="#0F172A"/>
-  <rect x="202" y="228" width="116" height="20" rx="10" fill="#94A3B8"/>
-  <rect x="202" y="276" width="136" height="20" rx="10" fill="#94A3B8"/>
-  <rect x="202" y="324" width="96" height="20" rx="10" fill="#2563EB"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="cardClip">
+      <rect width="512" height="512" rx="96" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#cardClip)">
+    <!-- Deep vintage olive forest green canvas -->
+    <rect width="512" height="512" fill="#284a2f" />
+
+    <!-- Subtle diagonal vintage olive highlight -->
+    <polygon points="0,0 512,0 512,260 0,430" fill="#2e5435" opacity="0.55" />
+
+    <!-- Bold diagonal Reggae tri-color ribbon (bottom-right) -->
+    <g>
+      <polygon points="220,512 512,220 512,300 300,512" fill="#1f160d" />
+      <polygon points="234,512 512,234 512,292 292,512" fill="#2d5e34" />
+      <polygon points="292,512 512,292 512,374 374,512" fill="#1f160d" />
+      <polygon points="306,512 512,306 512,366 366,512" fill="#d99f26" />
+      <polygon points="366,512 512,366 512,448 448,512" fill="#1f160d" />
+      <polygon points="380,512 512,380 512,440 440,512" fill="#b83c18" />
+      <polygon points="440,512 512,440 512,512" fill="#1f160d" />
+      <polygon points="454,512 512,454 512,512" fill="#284a2f" />
+    </g>
+
+    <!-- Thin top-left corner accent stripe -->
+    <g>
+      <polygon points="0,0 132,0 0,132" fill="#1f160d" />
+      <polygon points="0,0 116,0 0,116" fill="#2d5e34" />
+      <polygon points="0,0 82,0 0,82" fill="#1f160d" />
+      <polygon points="0,0 70,0 0,70" fill="#d99f26" />
+      <polygon points="0,0 40,0 0,40" fill="#1f160d" />
+      <polygon points="0,0 28,0 0,28" fill="#b83c18" />
+    </g>
+
+    <!-- Hard espresso ink offset shadow for vintage ledger emblem -->
+    <rect x="132" y="122" width="268" height="292" rx="28" fill="#1f160d" />
+
+    <!-- Main warm aged parchment ledger notebook -->
+    <rect x="116" y="106" width="268" height="292" rx="28" fill="#f0e5c8" stroke="#1f160d" stroke-width="14" />
+
+    <!-- Vintage mustard gold spine band on left -->
+    <path d="M144 106 H178 V398 H144 A28 28 0 0 1 116 370 V134 A28 28 0 0 1 144 106 Z" fill="#d99f26" stroke="#1f160d" stroke-width="10" />
+
+    <!-- Bold geometric Won (₩) symbol drawn with vector paths (zero font dependency) -->
+    <g fill="none" stroke="#1f160d" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M210 198 L234 304 L268 214 L302 304 L326 198" stroke-width="24" />
+      <line x1="196" y1="244" x2="340" y2="244" stroke-width="16" />
+      <line x1="202" y1="274" x2="334" y2="274" stroke-width="16" />
+    </g>
+  </g>
 </svg>
