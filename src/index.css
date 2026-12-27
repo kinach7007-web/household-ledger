@@ -138,6 +138,20 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Prevent iOS Safari date inputs from overflowing narrow containers or overlapping siblings */
+input[type="date"] {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
 @media (max-width: 639px) {
   input.text-xs,
   input.text-sm,
@@ -146,6 +160,11 @@
   textarea.text-xs,
   textarea.text-sm {
     font-size: 16px;
+  }
+
+  input[type="date"] {
+    min-height: 42px;
+    line-height: 1.25;
   }
 }
 

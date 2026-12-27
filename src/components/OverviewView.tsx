@@ -601,10 +601,13 @@ export function OverviewView({
         <div className="md:hidden divide-y divide-[#1f160d]/20">
           {recentExpenses.map((item) => {
             const acc = accountMap.get(item.accountId);
-            const tagText = item.tagIds
-              .map((tid) => tagMap.get(tid)?.name)
-              .filter(Boolean)
-              .join(' · ');
+            const itemTags = item.tagIds
+              .map((tid) => tagMap.get(tid))
+              .filter((t): t is ExpenseTag => Boolean(t));
+            const displayLabel =
+              itemTags.length > 0
+                ? itemTags.map((t) => t.name).join(' · ')
+                : item.description;
             return (
               <button
                 key={item.id}
@@ -613,8 +616,15 @@ export function OverviewView({
                 className="w-full px-4 py-3.5 text-left hover:bg-[#e8d9b5] active:bg-[#c2ae7d] transition-colors space-y-1"
               >
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-sm font-medium text-[#1f160d] truncate">
-                    {item.description}
+                  <span className="flex items-center gap-1.5 text-sm font-medium text-[#1f160d] min-w-0">
+                    {itemTags[0] && (
+                      <span
+                        className="w-2.5 h-2.5 rounded-xs shrink-0"
+                        style={{ backgroundColor: itemTags[0].color }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="truncate">{displayLabel}</span>
                   </span>
                   <span className="text-sm font-mono font-semibold tabular-nums text-[#1f160d] whitespace-nowrap shrink-0">
                     {formatKRW(item.amount)}
@@ -626,12 +636,6 @@ export function OverviewView({
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>{acc ? acc.name : '미지정'}</span>
-                  {tagText && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-[#4b3b27]">{tagText}</span>
-                    </>
-                  )}
                 </div>
                 {item.memo && (
                   <p className="text-xs text-[#5c4932] truncate">{item.memo}</p>
@@ -647,19 +651,21 @@ export function OverviewView({
             <thead>
               <tr className="border-b border-[#1f160d]/75 bg-[#dfd0a8] text-xs font-medium text-[#5c4932]">
                 <th className="py-2.5 pl-6 pr-3 whitespace-nowrap">날짜</th>
-                <th className="py-2.5 px-3">지출 내용</th>
+                <th className="py-2.5 px-3">태그</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">출금 통장</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">태그</th>
                 <th className="py-2.5 pl-3 pr-6 text-right whitespace-nowrap">금액</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#1f160d]/20 text-sm">
               {recentExpenses.map((item) => {
                 const acc = accountMap.get(item.accountId);
-                const tagText = item.tagIds
-                  .map((tid) => tagMap.get(tid)?.name)
-                  .filter(Boolean)
-                  .join(' · ');
+                const itemTags = item.tagIds
+                  .map((tid) => tagMap.get(tid))
+                  .filter((t): t is ExpenseTag => Boolean(t));
+                const displayLabel =
+                  itemTags.length > 0
+                    ? itemTags.map((t) => t.name).join(' · ')
+                    : item.description;
                 return (
                   <tr
                     key={item.id}
@@ -670,16 +676,22 @@ export function OverviewView({
                       {formatShortDate(item.date)} ({formatWeekday(item.date)})
                     </td>
                     <td className="py-3 px-3">
-                      <div className="font-medium text-[#1f160d]">{item.description}</div>
+                      <div className="flex items-center gap-1.5 font-medium text-[#1f160d]">
+                        {itemTags[0] && (
+                          <span
+                            className="w-2.5 h-2.5 rounded-xs shrink-0"
+                            style={{ backgroundColor: itemTags[0].color }}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span>{displayLabel}</span>
+                      </div>
                       {item.memo && (
                         <div className="text-xs text-[#5c4932] truncate max-w-xs">{item.memo}</div>
                       )}
                     </td>
                     <td className="py-3 px-3 text-xs text-[#4b3b27] whitespace-nowrap">
                       {acc ? acc.name : '미지정'}
-                    </td>
-                    <td className="py-3 px-3 text-xs text-[#5c4932] whitespace-nowrap">
-                      {tagText || '미지정'}
                     </td>
                     <td className="py-3 pl-3 pr-6 text-right font-mono font-semibold tabular-nums text-[#1f160d] whitespace-nowrap">
                       {formatKRW(item.amount)}

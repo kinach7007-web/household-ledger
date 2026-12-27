@@ -136,7 +136,7 @@ export function LedgerView({
               type="text"
               value={filter.search}
               onChange={(e) => onChangeFilter({ ...filter, search: e.target.value })}
-              placeholder="사용처, 통장, 태그 검색"
+              placeholder="태그, 통장, 메모 검색"
               className="w-full min-h-[42px] md:min-h-0 pl-9 pr-8 py-2 text-sm text-[#1f160d] bg-[#f5ecd4] border border-[#1f160d]/75 rounded-lg focus:bg-[#faf4e3] focus:border-[#1f160d] focus:outline-none"
             />
             {filter.search && (
@@ -451,6 +451,10 @@ export function LedgerView({
                           const itemTags = item.tagIds
                             .map((tid) => tagMap.get(tid))
                             .filter((t): t is ExpenseTag => Boolean(t));
+                          const displayLabel =
+                            itemTags.length > 0
+                              ? itemTags.map((t) => t.name).join(' · ')
+                              : item.description;
                           const isConfirming = confirmDeleteId === item.id;
 
                           return (
@@ -461,8 +465,15 @@ export function LedgerView({
                                   onClick={() => onEditExpense(item)}
                                   className="flex-1 min-w-0 text-left space-y-1"
                                 >
-                                  <div className="text-sm font-semibold text-[#1f160d] truncate">
-                                    {item.description}
+                                  <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1f160d] min-w-0">
+                                    {itemTags[0] && (
+                                      <span
+                                        className="w-2.5 h-2.5 rounded-xs shrink-0"
+                                        style={{ backgroundColor: itemTags[0].color }}
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                    <span className="truncate">{displayLabel}</span>
                                   </div>
                                   <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5c4932]">
                                     <span className="font-medium text-[#4b3b27]">
@@ -472,16 +483,6 @@ export function LedgerView({
                                       ·
                                     </span>
                                     <span>{item.expenseType === 'fixed' ? '고정' : '변동'}</span>
-                                    {itemTags.length > 0 && (
-                                      <>
-                                        <span aria-hidden="true" className="text-[#725e43]">
-                                          ·
-                                        </span>
-                                        <span className="text-[#4b3b27]">
-                                          {itemTags.map((t) => t.name).join(', ')}
-                                        </span>
-                                      </>
-                                    )}
                                   </div>
                                   {item.memo && (
                                     <p className="text-xs text-[#5c4932] truncate">{item.memo}</p>
@@ -516,7 +517,7 @@ export function LedgerView({
                                     <button
                                       type="button"
                                       onClick={() => setConfirmDeleteId(item.id)}
-                                      aria-label={`${item.description} 삭제`}
+                                      aria-label={`${displayLabel} 삭제`}
                                       className="min-w-[36px] min-h-[36px] -mr-2 inline-flex items-center justify-center text-[#725e43] hover:text-[#7a240c] transition-colors"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
@@ -537,6 +538,10 @@ export function LedgerView({
                         const itemTags = item.tagIds
                           .map((tid) => tagMap.get(tid))
                           .filter((t): t is ExpenseTag => Boolean(t));
+                        const displayLabel =
+                          itemTags.length > 0
+                            ? itemTags.map((t) => t.name).join(' · ')
+                            : item.description;
                         const isConfirming = confirmDeleteId === item.id;
 
                         return (
@@ -547,8 +552,15 @@ export function LedgerView({
                                 onClick={() => onEditExpense(item)}
                                 className="flex-1 min-w-0 text-left space-y-1"
                               >
-                                <div className="text-sm font-semibold text-[#1f160d] truncate">
-                                  {item.description}
+                                <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1f160d] min-w-0">
+                                  {itemTags[0] && (
+                                    <span
+                                      className="w-2.5 h-2.5 rounded-xs shrink-0"
+                                      style={{ backgroundColor: itemTags[0].color }}
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  <span className="truncate">{displayLabel}</span>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5c4932]">
                                   <span className="font-mono tabular-nums">
@@ -566,16 +578,6 @@ export function LedgerView({
                                     ·
                                   </span>
                                   <span>{item.expenseType === 'fixed' ? '고정' : '변동'}</span>
-                                  {itemTags.length > 0 && (
-                                    <>
-                                      <span aria-hidden="true" className="text-[#725e43]">
-                                        ·
-                                      </span>
-                                      <span className="text-[#4b3b27]">
-                                        {itemTags.map((t) => t.name).join(', ')}
-                                      </span>
-                                    </>
-                                  )}
                                 </div>
                                 {item.memo && (
                                   <p className="text-xs text-[#5c4932] truncate">{item.memo}</p>
@@ -610,7 +612,7 @@ export function LedgerView({
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteId(item.id)}
-                                    aria-label={`${item.description} 삭제`}
+                                    aria-label={`${displayLabel} 삭제`}
                                     className="min-w-[36px] min-h-[36px] -mr-2 inline-flex items-center justify-center text-[#725e43] hover:text-[#7a240c] transition-colors"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -631,9 +633,8 @@ export function LedgerView({
               <thead>
                 <tr className="border-b border-[#1f160d]/75 bg-[#dfd0a8] text-xs font-medium text-[#5c4932]">
                   <th className="py-3 pl-6 pr-3 whitespace-nowrap">날짜</th>
-                  <th className="py-3 px-3">지출 내용</th>
+                  <th className="py-3 px-3">태그</th>
                   <th className="py-3 px-3 whitespace-nowrap">출금 통장</th>
-                  <th className="py-3 px-3 whitespace-nowrap">태그</th>
                   <th className="py-3 px-3 whitespace-nowrap">구분</th>
                   <th className="py-3 px-3 text-right whitespace-nowrap">금액</th>
                   <th className="py-3 pl-3 pr-6 text-right whitespace-nowrap">관리</th>
@@ -645,6 +646,10 @@ export function LedgerView({
                   const itemTags = item.tagIds
                     .map((tid) => tagMap.get(tid))
                     .filter((t): t is ExpenseTag => Boolean(t));
+                  const displayLabel =
+                    itemTags.length > 0
+                      ? itemTags.map((t) => t.name).join(' · ')
+                      : item.description;
                   const isConfirming = confirmDeleteId === item.id;
 
                   return (
@@ -657,7 +662,33 @@ export function LedgerView({
                         {formatWeekday(item.date)})
                       </td>
                       <td className="py-3 px-3 min-w-[200px]">
-                        <div className="font-medium text-[#1f160d]">{item.description}</div>
+                        {itemTags.length > 0 ? (
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-medium text-[#1f160d]">
+                            {itemTags.map((t, idx) => (
+                              <React.Fragment key={t.id}>
+                                {idx > 0 && (
+                                  <span aria-hidden="true" className="text-[#725e43]">
+                                    ·
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => onChangeFilter({ ...filter, tagId: t.id })}
+                                  className="inline-flex items-center gap-1.5 hover:text-[#633f06] hover:underline transition-colors"
+                                >
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-xs shrink-0"
+                                    style={{ backgroundColor: t.color }}
+                                    aria-hidden="true"
+                                  />
+                                  <span>{t.name}</span>
+                                </button>
+                              </React.Fragment>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="font-medium text-[#1f160d]">{item.description}</div>
+                        )}
                         {item.memo && (
                           <div className="text-xs text-[#5c4932] mt-0.5 truncate max-w-sm">
                             {item.memo}
@@ -674,30 +705,6 @@ export function LedgerView({
                             <span className="font-medium">{acc.name}</span>
                             <span className="text-[#5c4932]"> · {acc.bankName}</span>
                           </button>
-                        ) : (
-                          <span className="text-xs text-[#5c4932]">미지정</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        {itemTags.length > 0 ? (
-                          <div className="flex items-center gap-1.5 text-xs text-[#4b3b27]">
-                            {itemTags.map((t, idx) => (
-                              <React.Fragment key={t.id}>
-                                {idx > 0 && (
-                                  <span aria-hidden="true" className="text-[#725e43]">
-                                    ·
-                                  </span>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => onChangeFilter({ ...filter, tagId: t.id })}
-                                  className="hover:text-[#633f06] hover:underline transition-colors"
-                                >
-                                  {t.name}
-                                </button>
-                              </React.Fragment>
-                            ))}
-                          </div>
                         ) : (
                           <span className="text-xs text-[#5c4932]">미지정</span>
                         )}
@@ -734,7 +741,7 @@ export function LedgerView({
                             <button
                               type="button"
                               onClick={() => onEditExpense(item)}
-                              aria-label={`${item.description} 수정`}
+                              aria-label={`${displayLabel} 수정`}
                               className="p-1.5 text-[#5c4932] hover:text-[#1f160d] rounded-md transition-colors"
                             >
                               <Pencil className="w-3.5 h-3.5" />
@@ -742,7 +749,7 @@ export function LedgerView({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(item.id)}
-                              aria-label={`${item.description} 삭제`}
+                              aria-label={`${displayLabel} 삭제`}
                               className="p-1.5 text-[#5c4932] hover:text-[#7a240c] rounded-md transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />

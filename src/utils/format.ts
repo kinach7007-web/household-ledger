@@ -72,7 +72,7 @@ export function exportExpensesToCSV(
   const accountMap = new Map(accounts.map((a) => [a.id, a]));
   const tagMap = new Map(tags.map((t) => [t.id, t]));
 
-  const headers = ['날짜', '지출 내용', '금액(원)', '출금 통장', '은행', '지출 구분', '태그', '메모'];
+  const headers = ['날짜', '태그', '금액(원)', '출금 통장', '은행', '지출 구분', '메모'];
   const escapeCell = (val: string) => {
     const str = val.replace(/"/g, '""');
     return /[",\n]/.test(str) ? `"${str}"` : str;
@@ -86,12 +86,11 @@ export function exportExpensesToCSV(
       .join(', ');
     return [
       item.date,
-      item.description,
+      tagNames || item.description,
       String(item.amount),
       acc ? acc.name : '미지정',
       acc ? acc.bankName : '',
       item.expenseType === 'fixed' ? '고정 지출' : '변동 지출',
-      tagNames,
       item.memo ?? '',
     ]
       .map(escapeCell)

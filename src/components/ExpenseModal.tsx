@@ -51,8 +51,8 @@ interface BatchRow {
   lowConfidence?: boolean;
 }
 
-function makeDuplicateKey(date: string, amount: number, description: string): string {
-  return `${date}|${amount}|${description.trim().toLowerCase().replace(/\s+/g, '')}`;
+function makeDuplicateKey(date: string, amount: number, label: string): string {
+  return `${date}|${amount}|${label.trim().toLowerCase().replace(/\s+/g, '')}`;
 }
 
 interface TagPopoverState {
@@ -104,10 +104,9 @@ function makeBatchRow(defaults: {
 
 function isRowEmpty(row: BatchRow): boolean {
   return (
-    row.description.trim() === '' &&
     parseAmount(row.amountInput) === 0 &&
-    row.memo.trim() === '' &&
-    row.tagIds.length === 0
+    row.tagIds.length === 0 &&
+    row.memo.trim() === ''
   );
 }
 
@@ -115,8 +114,8 @@ function validateBatchRow(row: BatchRow): string | null {
   if (isRowEmpty(row)) return null;
   const amount = parseAmount(row.amountInput);
   if (!row.date) return '날짜를 입력해 주세요.';
-  if (!row.description.trim()) return '사용처(지출 내용)를 입력해 주세요.';
   if (amount <= 0) return '금액을 1원 이상 입력해 주세요.';
+  if (row.tagIds.length === 0) return '태그를 1개 이상 선택해 주세요.';
   if (!row.accountId) return '출금 통장을 선택해 주세요.';
   return null;
 }
@@ -280,10 +279,17 @@ export function ExpenseModal({
   const existingExpenseKeys = useMemo(() => {
     const keys = new Set<string>();
     for (const item of existingExpenses) {
-      keys.add(makeDuplicateKey(item.date, item.amount, item.description));
+      const tagLabel = item.tagIds
+        .map((id) => tagMap.get(id)?.name)
+        .filter(Boolean)
+        .join(' · ');
+      keys.add(makeDuplicateKey(item.date, item.amount, tagLabel || item.description));
+      if (item.description && item.description !== tagLabel) {
+        keys.add(makeDuplicateKey(item.date, item.amount, item.description));
+      }
     }
     return keys;
-  }, [existingExpenses]);
+  }, [existingExpenses, tagMap]);
 
   // Live batch analysis (must be declared before early return to obey Hooks rules)
   const batchSummary = useMemo(() => {
@@ -299,14 +305,22 @@ export function ExpenseModal({
         rowErrors.set(row.rowId, err);
       } else {
         validCount += 1;
-        totalAmount += parseAmount(row.amountInput);
-        if (
-          row.fromPhoto &&
-          existingExpenseKeys.has(
-            makeDuplicateKey(row.date, parseAmount(row.amountInput), row.description)
-          )
-        ) {
-          duplicateRowIds.add(row.rowId);
+        const amt = parseAmount(row.amountInput);
+        totalAmount += amt;
+        if (row.fromPhoto) {
+          const rowTagLabel = row.tagIds
+            .map((id) => tagMap.get(id)?.name)
+            .filter(Boolean)
+            .join(' · ');
+          const matchedTagDup =
+            rowTagLabel &&
+            existingExpenseKeys.has(makeDuplicateKey(row.date, amt, rowTagLabel));
+          const matchedMerchantDup =
+            row.description &&
+            existingExpenseKeys.has(makeDuplicateKey(row.date, amt, row.description));
+          if (matchedTagDup || matchedMerchantDup) {
+            duplicateRowIds.add(row.rowId);
+          }
         }
       }
     }
@@ -318,7 +332,7 @@ export function ExpenseModal({
       rowErrors,
       duplicateRowIds,
     };
-  }, [batchRows, existingExpenseKeys]);
+  }, [batchRows, existingExpenseKeys, tagMap]);
 
   const processPhotoFiles = async (fileList: File[]) => {
     if (fileList.length === 0) return;
@@ -385,6 +399,10 @@ export function ExpenseModal({
 
         for (const item of res.expenses) {
           rowSeq += 1;
+          const hasMatchedTag = item.suggestedTagIds.length > 0;
+          const fallbackMemo = hasMatchedTag
+            ? item.memo
+            : [item.description, item.memo].filter(Boolean).join(' · ').slice(0, 120);
           collectedRows.push({
             rowId: `row_${Date.now()}_${rowSeq}`,
             date: item.date,
@@ -393,7 +411,7 @@ export function ExpenseModal({
             accountId: rowAccId,
             expenseType: item.expenseType,
             tagIds: item.suggestedTagIds,
-            memo: item.memo,
+            memo: fallbackMemo,
             fromPhoto: true,
             lowConfidence: item.confidence !== 'high',
           });
@@ -507,8 +525,8 @@ export function ExpenseModal({
       setError('지출 금액을 1원 이상 입력해 주세요.');
       return;
     }
-    if (!description.trim()) {
-      setError('지출 내용을 입력해 주세요.');
+    if (selectedTagIds.length === 0) {
+      setError('태그를 1개 이상 선택해 주세요.');
       return;
     }
     if (!accountId) {
@@ -516,11 +534,16 @@ export function ExpenseModal({
       return;
     }
 
+    const derivedDescription = selectedTagIds
+      .map((id) => tagMap.get(id)?.name)
+      .filter(Boolean)
+      .join(' · ');
+
     onSave(
       {
         date,
         amount: numericAmount,
-        description: description.trim(),
+        description: derivedDescription || description.trim() || '기타',
         accountId,
         tagIds: selectedTagIds,
         expenseType,
@@ -738,15 +761,21 @@ export function ExpenseModal({
       return;
     }
 
-    const payloads: Omit<ExpenseItem, 'id' | 'createdAt'>[] = nonEmptyRows.map((row) => ({
-      date: row.date,
-      amount: parseAmount(row.amountInput),
-      description: row.description.trim(),
-      accountId: row.accountId,
-      tagIds: row.tagIds,
-      expenseType: row.expenseType,
-      memo: row.memo.trim() || undefined,
-    }));
+    const payloads: Omit<ExpenseItem, 'id' | 'createdAt'>[] = nonEmptyRows.map((row) => {
+      const derivedDescription = row.tagIds
+        .map((id) => tagMap.get(id)?.name)
+        .filter(Boolean)
+        .join(' · ');
+      return {
+        date: row.date,
+        amount: parseAmount(row.amountInput),
+        description: derivedDescription || row.description.trim() || '기타',
+        accountId: row.accountId,
+        tagIds: row.tagIds,
+        expenseType: row.expenseType,
+        memo: row.memo.trim() || undefined,
+      };
+    });
 
     onSaveBatch(payloads);
     onClose();
@@ -839,7 +868,7 @@ export function ExpenseModal({
 
         {/* SINGLE ENTRY FORM */}
         {mode === 'single' || editingExpense ? (
-          <form onSubmit={handleSingleSubmit} className="p-4 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-5 overflow-y-auto">
+          <form onSubmit={handleSingleSubmit} className="p-4 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-5 overflow-y-auto overflow-x-hidden">
             {!editingExpense && (
               <button
                 type="button"
@@ -915,7 +944,7 @@ export function ExpenseModal({
 
             {/* Date + Expense Type */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
+              <div className="min-w-0">
                 <label htmlFor="exp-date" className="block text-xs font-medium text-[#382b1d] mb-1.5">
                   지출 날짜
                 </label>
@@ -925,7 +954,7 @@ export function ExpenseModal({
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   required
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
+                  className="block w-full min-w-0 max-w-full px-3 py-2 text-sm font-sans sm:font-mono tabular-nums text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
                 />
               </div>
 
@@ -958,20 +987,75 @@ export function ExpenseModal({
               </div>
             </div>
 
-            {/* Description */}
+            {/* Tag Picker (unified with Expense Description / Merchant) */}
             <div>
-              <label htmlFor="exp-desc" className="block text-xs font-medium text-[#382b1d] mb-1.5">
-                지출 내용 / 사용처
-              </label>
-              <input
-                id="exp-desc"
-                type="text"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="예: 사무실 월세, 원자재 발주, 거래처 점심 식사"
-                maxLength={80}
-                className="w-full px-3.5 py-2 text-sm text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
-              />
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-medium text-[#382b1d]">태그 (복수 선택 가능)</span>
+                <span className="text-xs text-[#5c4932]">
+                  {selectedTagIds.length}개 선택됨
+                </span>
+              </div>
+
+              {editingExpense && editingExpense.tagIds.length === 0 && editingExpense.description && (
+                <p className="mb-2 px-2.5 py-1.5 text-xs text-[#4a2f04] bg-[#e7d192] border border-[#1f160d]/50 rounded-md">
+                  기존 지출 내용: <strong className="font-semibold">{editingExpense.description}</strong> — 맞는 태그를 선택하거나 새로 추가해 주세요.
+                </p>
+              )}
+
+              <div className="flex flex-wrap gap-1.5 mb-2.5">
+                {tags.map((tag) => {
+                  const active = selectedTagIds.includes(tag.id);
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => toggleTag(tag.id)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
+                        active
+                          ? 'bg-[#2d5e34] text-[#f7edd6] border-[#1f160d]'
+                          : 'bg-[#f0e5c8] text-[#382b1d] border-[#1f160d]/75 hover:border-[#1f160d]'
+                      }`}
+                    >
+                      {active ? (
+                        <Check className="w-3 h-3 text-[#f7edd6]" />
+                      ) : (
+                        <span
+                          className="w-2 h-2 rounded-xs shrink-0"
+                          style={{ backgroundColor: tag.color }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{tag.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newTagName}
+                  onChange={(e) => setNewTagName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddInlineTag();
+                    }
+                  }}
+                  placeholder="새 태그 즉시 추가 (예: 식비, 외주비, 출장비)"
+                  maxLength={24}
+                  className="flex-1 px-3 py-1.5 text-xs text-[#1f160d] bg-[#f5ecd4] border border-[#1f160d]/75 rounded-md focus:bg-[#faf4e3] focus:border-[#1f160d] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddInlineTag}
+                  disabled={!newTagName.trim()}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#382b1d] bg-[#dfd0a8] hover:bg-[#c2ae7d] disabled:opacity-40 rounded-md transition-colors whitespace-nowrap"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>태그 추가</span>
+                </button>
+              </div>
             </div>
 
             {/* Account selector */}
@@ -1014,71 +1098,6 @@ export function ExpenseModal({
                   ))}
                 </select>
               )}
-            </div>
-
-            {/* Multi-Tag Picker + Quick Tag Creator */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-medium text-[#382b1d]">태그 분류 (복수 선택 가능)</span>
-                <span className="text-xs text-[#5c4932]">
-                  {selectedTagIds.length}개 선택됨
-                </span>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5 mb-2.5">
-                {tags.map((tag) => {
-                  const active = selectedTagIds.includes(tag.id);
-                  return (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => toggleTag(tag.id)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
-                        active
-                          ? 'bg-[#2d5e34] text-[#f7edd6] border-[#1f160d]'
-                          : 'bg-[#f0e5c8] text-[#382b1d] border-[#1f160d]/75 hover:border-[#1f160d]'
-                      }`}
-                    >
-                      {active ? (
-                        <Check className="w-3 h-3 text-[#f7edd6]" />
-                      ) : (
-                        <span
-                          className="w-2 h-2 rounded-xs shrink-0"
-                          style={{ backgroundColor: tag.color }}
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>{tag.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newTagName}
-                  onChange={(e) => setNewTagName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddInlineTag();
-                    }
-                  }}
-                  placeholder="새 태그 즉시 추가 (예: 외주비, 출장비)"
-                  maxLength={24}
-                  className="flex-1 px-3 py-1.5 text-xs text-[#1f160d] bg-[#f5ecd4] border border-[#1f160d]/75 rounded-md focus:bg-[#faf4e3] focus:border-[#1f160d] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddInlineTag}
-                  disabled={!newTagName.trim()}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#382b1d] bg-[#dfd0a8] hover:bg-[#c2ae7d] disabled:opacity-40 rounded-md transition-colors whitespace-nowrap"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>태그 추가</span>
-                </button>
-              </div>
             </div>
 
             {/* Memo */}
@@ -1197,8 +1216,8 @@ export function ExpenseModal({
                   공통 기본값
                 </span>
 
-                <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
-                  <label htmlFor="batch-default-date" className="text-xs text-[#5c4932] whitespace-nowrap">
+                <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start min-w-0">
+                  <label htmlFor="batch-default-date" className="text-xs text-[#5c4932] whitespace-nowrap shrink-0">
                     기본 날짜
                   </label>
                   <input
@@ -1206,7 +1225,7 @@ export function ExpenseModal({
                     type="date"
                     value={batchDefaultDate}
                     onChange={(e) => handleChangeBatchDefaultDate(e.target.value)}
-                    className="px-2.5 py-1.5 text-xs font-mono tabular-nums text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-md focus:border-[#1f160d] focus:outline-none"
+                    className="w-[172px] sm:w-auto min-w-0 max-w-full px-2.5 py-1.5 text-xs font-sans sm:font-mono tabular-nums text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-md focus:border-[#1f160d] focus:outline-none"
                   />
                 </div>
 
@@ -1406,24 +1425,18 @@ export function ExpenseModal({
                             </div>
                           </div>
 
-                          {/* Primary Row: Description + Amount side-by-side */}
-                          <div className="grid grid-cols-[minmax(0,1fr)_126px] gap-2">
+                          {/* Primary Row: Date + Amount side-by-side (fluid widths to prevent iOS overflow) */}
+                          <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2 min-w-0">
                             <input
-                              type="text"
-                              aria-label={`${idx + 1}행 사용처`}
-                              value={row.description}
+                              type="date"
+                              aria-label={`${idx + 1}행 날짜`}
+                              value={row.date}
                               onChange={(e) =>
-                                updateBatchRow(row.rowId, 'description', e.target.value)
+                                updateBatchRow(row.rowId, 'date', e.target.value)
                               }
-                              placeholder="사용처"
-                              maxLength={80}
-                              className={`w-full min-h-[42px] px-2.5 py-2 text-sm font-medium text-[#1f160d] bg-[#f0e5c8] border rounded-lg focus:border-[#1f160d] focus:outline-none ${
-                                rowErr && !row.description.trim()
-                                  ? 'border-[#1f160d]'
-                                  : 'border-[#1f160d]/75'
-                              }`}
+                              className="block w-full min-w-0 max-w-full min-h-[42px] px-2.5 py-2 text-xs font-sans tabular-nums text-[#1f160d] bg-[#f5ecd4] border border-[#1f160d]/75 rounded-lg focus:bg-[#faf4e3] focus:border-[#1f160d] focus:outline-none"
                             />
-                            <div className="relative">
+                            <div className="relative min-w-0">
                               <input
                                 type="text"
                                 inputMode="numeric"
@@ -1437,9 +1450,9 @@ export function ExpenseModal({
                                   )
                                 }
                                 placeholder="0"
-                                className={`w-full min-h-[42px] pl-2 pr-7 py-2 text-sm text-right font-mono font-semibold tabular-nums text-[#1f160d] bg-[#f0e5c8] border rounded-lg focus:border-[#1f160d] focus:outline-none ${
+                                className={`w-full min-w-0 max-w-full min-h-[42px] pl-2.5 pr-7 py-2 text-sm text-right font-mono font-semibold tabular-nums text-[#1f160d] bg-[#f0e5c8] border rounded-lg focus:border-[#1f160d] focus:outline-none ${
                                   rowErr && parseAmount(row.amountInput) <= 0
-                                    ? 'border-[#1f160d]'
+                                    ? 'border-[#b83c18]'
                                     : 'border-[#1f160d]/75'
                                 }`}
                               />
@@ -1449,23 +1462,16 @@ export function ExpenseModal({
                             </div>
                           </div>
 
-                          {/* Secondary Row: Date + Tag Bottom-Sheet Trigger */}
-                          <div className="grid grid-cols-[136px_minmax(0,1fr)] gap-2">
-                            <input
-                              type="date"
-                              aria-label={`${idx + 1}행 날짜`}
-                              value={row.date}
-                              onChange={(e) =>
-                                updateBatchRow(row.rowId, 'date', e.target.value)
-                              }
-                              className="w-full min-h-[40px] px-2 py-1.5 text-xs font-mono tabular-nums text-[#1f160d] bg-[#f5ecd4] border border-[#1f160d]/75 rounded-lg focus:bg-[#faf4e3] focus:border-[#1f160d] focus:outline-none"
-                            />
+                          {/* Secondary Row: Full-width Tag Selector */}
+                          <div>
                             <button
                               type="button"
                               onClick={(e) => handleOpenRowTagPopover(row.rowId, e)}
-                              className={`w-full min-h-[40px] px-2.5 py-1.5 text-xs text-left border rounded-lg flex items-center justify-between gap-1.5 transition-colors ${
+                              className={`w-full min-h-[40px] px-3 py-1.5 text-xs text-left border rounded-lg flex items-center justify-between gap-1.5 transition-colors ${
                                 tagPopover?.rowId === row.rowId
                                   ? 'border-yellow-400 bg-[#c8d8bd] text-[#1f160d]'
+                                  : rowErr && row.tagIds.length === 0
+                                  ? 'border-[#b83c18] bg-[#f5ecd4] text-[#7a240c]'
                                   : tagNames.length > 0
                                   ? 'border-[#1f160d] bg-[#f0e5c8] text-[#1f160d] font-medium'
                                   : 'border-[#1f160d]/75 bg-[#f5ecd4] text-[#5c4932]'
@@ -1568,17 +1574,16 @@ export function ExpenseModal({
 
                   {/* Desktop Spreadsheet Table */}
                   <div className="hidden md:block border border-[#1f160d]/75 rounded-lg overflow-x-auto">
-                    <table className="w-full text-left border-collapse min-w-[920px]">
+                    <table className="w-full text-left border-collapse min-w-[820px]">
                       <thead>
                         <tr className="bg-[#f5ecd4] border-b border-[#1f160d]/75 text-xs font-medium text-[#5c4932]">
                           <th className="py-2.5 pl-3 pr-2 w-9 text-center">#</th>
                           <th className="py-2.5 px-2 w-[138px]">날짜</th>
-                          <th className="py-2.5 px-2 min-w-[180px]">사용처 / 지출 내용</th>
                           <th className="py-2.5 px-2 w-[144px] text-right">금액 (원)</th>
+                          <th className="py-2.5 px-2 min-w-[180px]">태그</th>
                           <th className="py-2.5 px-2 w-[156px]">출금 통장</th>
                           <th className="py-2.5 px-2 w-[88px]">구분</th>
-                          <th className="py-2.5 px-2 w-[160px]">태그</th>
-                          <th className="py-2.5 px-2 w-[136px]">메모</th>
+                          <th className="py-2.5 px-2 w-[152px]">메모</th>
                           <th className="py-2.5 pl-2 pr-3 w-[68px] text-right">행</th>
                         </tr>
                       </thead>
@@ -1621,25 +1626,6 @@ export function ExpenseModal({
                                   />
                                 </td>
 
-                                {/* Description */}
-                                <td className="py-2 px-1.5">
-                                  <input
-                                    type="text"
-                                    aria-label={`${idx + 1}행 사용처`}
-                                    value={row.description}
-                                    onChange={(e) =>
-                                      updateBatchRow(row.rowId, 'description', e.target.value)
-                                    }
-                                    placeholder="사용처 입력"
-                                    maxLength={80}
-                                    className={`w-full px-2.5 py-1.5 text-xs text-[#1f160d] bg-[#f0e5c8] border rounded-md focus:border-[#1f160d] focus:outline-none ${
-                                      rowErr && !row.description.trim()
-                                        ? 'border-[#1f160d]'
-                                        : 'border-[#1f160d]/75'
-                                    }`}
-                                  />
-                                </td>
-
                                 {/* Amount */}
                                 <td className="py-2 px-1.5">
                                   <input
@@ -1657,10 +1643,34 @@ export function ExpenseModal({
                                     placeholder="0"
                                     className={`w-full px-2.5 py-1.5 text-xs text-right font-mono font-semibold tabular-nums text-[#1f160d] bg-[#f0e5c8] border rounded-md focus:border-[#1f160d] focus:outline-none ${
                                       rowErr && parseAmount(row.amountInput) <= 0
-                                        ? 'border-[#1f160d]'
+                                        ? 'border-[#b83c18]'
                                         : 'border-[#1f160d]/75'
                                     }`}
                                   />
+                                </td>
+
+                                {/* Tags Picker (unified with Expense Description / Merchant) */}
+                                <td className="py-2 px-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleOpenRowTagPopover(row.rowId, e)}
+                                    className={`w-full px-2.5 py-1.5 text-xs text-left border rounded-md flex items-center justify-between gap-1.5 transition-colors ${
+                                      tagPopover?.rowId === row.rowId
+                                        ? 'border-yellow-400 bg-[#c8d8bd] text-[#1f160d]'
+                                        : rowErr && row.tagIds.length === 0
+                                        ? 'border-[#b83c18] bg-[#f0e5c8] text-[#7a240c]'
+                                        : 'border-[#1f160d]/75 bg-[#f0e5c8] hover:border-[#1f160d] text-[#382b1d]'
+                                    }`}
+                                  >
+                                    <span className="truncate">
+                                      {tagNames.length > 0 ? (
+                                        tagNames.join(' · ')
+                                      ) : (
+                                        <span className="text-[#5c4932]">태그 선택</span>
+                                      )}
+                                    </span>
+                                    <TagIcon className="w-3 h-3 text-[#5c4932] shrink-0" />
+                                  </button>
                                 </td>
 
                                 {/* Account */}
@@ -1698,28 +1708,6 @@ export function ExpenseModal({
                                     <option value="variable">변동</option>
                                     <option value="fixed">고정</option>
                                   </select>
-                                </td>
-
-                                {/* Tags Picker Trigger */}
-                                <td className="py-2 px-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={(e) => handleOpenRowTagPopover(row.rowId, e)}
-                                    className={`w-full px-2.5 py-1.5 text-xs text-left border rounded-md flex items-center justify-between gap-1.5 transition-colors ${
-                                      tagPopover?.rowId === row.rowId
-                                        ? 'border-yellow-400 bg-[#c8d8bd] text-[#1f160d]'
-                                        : 'border-[#1f160d]/75 bg-[#f0e5c8] hover:border-[#1f160d] text-[#382b1d]'
-                                    }`}
-                                  >
-                                    <span className="truncate">
-                                      {tagNames.length > 0 ? (
-                                        tagNames.join(' · ')
-                                      ) : (
-                                        <span className="text-[#5c4932]">태그 선택</span>
-                                      )}
-                                    </span>
-                                    <TagIcon className="w-3 h-3 text-[#5c4932] shrink-0" />
-                                  </button>
                                 </td>
 
                                 {/* Memo */}
@@ -1764,9 +1752,9 @@ export function ExpenseModal({
 
                               {(isDuplicate || row.lowConfidence) && !rowErr && (
                                 <tr className="bg-[#e7d192]">
-                                  <td colSpan={9} className="py-1 pl-11 pr-4 text-xs text-[#4a2f04]">
+                                  <td colSpan={8} className="py-1 pl-11 pr-4 text-xs text-[#4a2f04]">
                                     {isDuplicate
-                                      ? `${idx + 1}번 행 안내: 같은 날짜·금액·사용처가 이미 장부에 있습니다. 중복이면 우측 휴지통으로 제외해 주세요.`
+                                      ? `${idx + 1}번 행 안내: 같은 날짜·금액·태그가 이미 장부에 있습니다. 중복이면 우측 휴지통으로 제외해 주세요.`
                                       : `${idx + 1}번 행 안내: 사진에서 일부 글자가 흐려 금액·상호를 한 번 더 확인해 주세요.`}
                                   </td>
                                 </tr>
@@ -1774,7 +1762,7 @@ export function ExpenseModal({
 
                               {rowErr && (
                                 <tr className="bg-[#e2bfb1]">
-                                  <td colSpan={9} className="py-1.5 pl-11 pr-4 text-xs text-[#7a240c]">
+                                  <td colSpan={8} className="py-1.5 pl-11 pr-4 text-xs text-[#7a240c]">
                                     {idx + 1}번 행 오류: {rowErr}
                                   </td>
                                 </tr>
@@ -1972,9 +1960,16 @@ export function ExpenseModal({
             className="hidden sm:block fixed z-60 w-[280px] bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[6px_6px_0_0_#1f160d] p-3 space-y-2.5"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#2c2116]">
-                태그 선택 ({activePopoverRow.tagIds.length}개)
-              </span>
+              <div className="min-w-0">
+                <span className="text-xs font-semibold text-[#2c2116]">
+                  태그 선택 ({activePopoverRow.tagIds.length}개)
+                </span>
+                {activePopoverRow.fromPhoto && activePopoverRow.description && (
+                  <p className="text-xs text-[#5c4932] truncate mt-0.5">
+                    사진 상호: {activePopoverRow.description}
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setTagPopover(null)}
