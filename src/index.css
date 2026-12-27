@@ -8,9 +8,16 @@
 @layer base {
   html {
     font-family: var(--font-sans);
+    font-size: 15px;
     color: #1f160d;
     background-color: #2c5032;
     color-scheme: light;
+  }
+
+  @media (max-width: 639px) {
+    html {
+      font-size: 14.5px;
+    }
   }
 
   body {
@@ -123,7 +130,7 @@
    add extra breathing room so the tri-color stripe and header text remain crisp. */
 @media (display-mode: standalone) {
   .pt-safe {
-    padding-top: calc(env(safe-area-inset-top) + 18px);
+    padding-top: calc(env(safe-area-inset-top) + 26px);
   }
 }
 
