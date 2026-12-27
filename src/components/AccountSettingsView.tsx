@@ -10,10 +10,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { translateAuthError } from '../lib/firebase';
-import { LedgerSnapshot } from '../types/ledger';
+import { ExpenseItem, LedgerSnapshot } from '../types/ledger';
 import { formatKRW } from '../utils/format';
+import { ReminderSettingsCard } from './ReminderSettingsCard';
 
 interface AccountSettingsViewProps {
+  expenses: ExpenseItem[];
   legacyBackup: LedgerSnapshot | null;
   onImportLegacy: () => Promise<void>;
   onDismissLegacy: () => void;
@@ -21,6 +23,7 @@ interface AccountSettingsViewProps {
 }
 
 export function AccountSettingsView({
+  expenses,
   legacyBackup,
   onImportLegacy,
   onDismissLegacy,
@@ -246,6 +249,9 @@ export function AccountSettingsView({
           </div>
         </section>
       )}
+
+      {/* Periodic Writing Reminder Settings */}
+      <ReminderSettingsCard expenses={expenses} onShowToast={onShowToast} />
 
       {/* Profile Display Name Update */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">

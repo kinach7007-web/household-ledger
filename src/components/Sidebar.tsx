@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ActiveTab, BankAccount } from '../types/ledger';
 import { formatCompactKRW } from '../utils/format';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -196,6 +197,7 @@ export function Sidebar({
 
       {/* Data Utilities Footer */}
       <div className="p-4 border-t border-slate-200 space-y-2 shrink-0">
+        <PWAInstallButton compact />
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"

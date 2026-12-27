@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { Ban, ChevronLeft, ChevronRight, LogOut, Menu, Plus, UploadCloud } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Ban, Bell, ChevronLeft, ChevronRight, LogOut, Menu, Plus, UploadCloud } from 'lucide-react';
 import { useAuth } from './contexts/AuthContext';
 import { useLedgerStore } from './hooks/useLedgerStore';
 import {
@@ -9,7 +9,20 @@ import {
   ExpenseTag,
   LedgerFilter,
 } from './types/ledger';
-import { formatKRW, formatMonthLabel, getCurrentYearMonth, shiftMonth } from './utils/format';
+import {
+  formatKRW,
+  formatMonthLabel,
+  getCurrentYearMonth,
+  getTodayISO,
+  shiftMonth,
+} from './utils/format';
+import {
+  getCurrentHHMM,
+  getReminderStatus,
+  supportsWebNotification,
+} from './utils/reminder';
+import { registerAppServiceWorker } from './utils/push';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { AuthScreen } from './components/AuthScreen';
 import { AccountSettingsView } from './components/AccountSettingsView';
 import { AdminView } from './components/AdminView';
@@ -40,8 +53,17 @@ const INITIAL_FILTER: LedgerFilter = {
 };
 
 export default function App() {
-  const { user, profile, authReady, isVerified, isAdmin, isSuspended, suspendedReason, logout } =
-    useAuth();
+  const {
+    user,
+    profile,
+    authReady,
+    isVerified,
+    isAdmin,
+    isSuspended,
+    suspendedReason,
+    dismissReminderToday,
+    logout,
+  } = useAuth();
   const store = useLedgerStore(user?.uid ?? null, authReady && isVerified && !isSuspended);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
@@ -107,6 +129,53 @@ export default function App() {
         : 0,
     [store.legacyBackup]
   );
+
+  const todayISO = getTodayISO();
+  const reminderSettings = profile?.reminderSettings;
+
+  useEffect(() => {
+    void registerAppServiceWorker();
+  }, []);
+  const reminderStatus = useMemo(
+    () => getReminderStatus(reminderSettings, store.expenses, todayISO),
+    [reminderSettings, store.expenses, todayISO]
+  );
+
+  // Foreground browser notification check (strictly guarded for iOS Safari)
+  useEffect(() => {
+    if (!authReady || !isVerified || isSuspended || store.loading) return;
+    if (!user?.uid || !reminderSettings?.enabled || !reminderStatus.isOverdue) return;
+    if (!supportsWebNotification() || Notification.permission !== 'granted') return;
+
+    const storageKey = `jichul_last_notified_${user.uid}`;
+    const checkAndNotify = () => {
+      const currentToday = getTodayISO();
+      if (getCurrentHHMM() < reminderSettings.time) return;
+      try {
+        if (localStorage.getItem(storageKey) === currentToday) return;
+        new Notification('지출장부 작성 알림', {
+          body: reminderStatus.headline || '오늘 사용한 지출 내역을 기록해 보세요.',
+        });
+        localStorage.setItem(storageKey, currentToday);
+      } catch {
+        // Ignore browser notification restrictions on unsupported mobile contexts
+      }
+    };
+
+    checkAndNotify();
+    const timer = window.setInterval(checkAndNotify, 60000);
+    return () => window.clearInterval(timer);
+  }, [
+    authReady,
+    isVerified,
+    isSuspended,
+    store.loading,
+    user?.uid,
+    reminderSettings?.enabled,
+    reminderSettings?.time,
+    reminderStatus.isOverdue,
+    reminderStatus.headline,
+  ]);
 
   // Auth loading state
   if (!authReady) {
@@ -477,6 +546,44 @@ export default function App() {
             </div>
           )}
 
+          {/* Smart Overdue Reminder Banner */}
+          {!store.loading &&
+            reminderStatus.shouldShowBanner &&
+            effectiveTab !== 'account' &&
+            effectiveTab !== 'admin' && (
+              <div className="bg-white border border-slate-300 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-start gap-3 min-w-0">
+                  <Bell className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-slate-900">
+                      지출장부를 작성할 시간입니다
+                    </div>
+                    <div className="text-xs text-slate-600 mt-0.5">{reminderStatus.headline}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void dismissReminderToday(todayISO).catch(() =>
+                        showToast('알림 닫기 저장에 실패했습니다.')
+                      );
+                    }}
+                    className="px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 whitespace-nowrap"
+                  >
+                    오늘 닫기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openNewExpenseModal()}
+                    className="px-3.5 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    지금 지출 기록
+                  </button>
+                </div>
+              </div>
+            )}
+
           {/* Workspace Period Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -632,6 +739,7 @@ export default function App() {
 
               {effectiveTab === 'account' && (
                 <AccountSettingsView
+                  expenses={store.expenses}
                   legacyBackup={store.legacyBackup}
                   onImportLegacy={handleImportLegacy}
                   onDismissLegacy={store.dismissLegacyBackup}
@@ -764,6 +872,8 @@ export default function App() {
           {toastMessage}
         </div>
       )}
+
+      <OfflineIndicator />
     </div>
   );
 }

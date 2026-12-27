@@ -91,12 +91,31 @@ service cloud.firestore {
         && (!('suspendedReason' in data) || (data.suspendedReason is string && data.suspendedReason.size() <= 100));
     }
 
+    function isValidReminderSettings(data) {
+      return !('reminderSettings' in data)
+        || (
+          data.reminderSettings is map
+          && data.reminderSettings.keys().hasAll(['enabled', 'intervalDays', 'time'])
+          && data.reminderSettings.keys().hasOnly(['enabled', 'intervalDays', 'time', 'dismissedDate'])
+          && data.reminderSettings.enabled is bool
+          && data.reminderSettings.intervalDays is int
+          && data.reminderSettings.intervalDays in [1, 3, 7]
+          && data.reminderSettings.time is string
+          && data.reminderSettings.time.size() == 5
+          && data.reminderSettings.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+          && (
+            !('dismissedDate' in data.reminderSettings)
+            || isValidDateISO(data.reminderSettings.dismissedDate)
+          )
+        );
+    }
+
     // ------------------------------------------------------------------
     // Validation Blueprints (called on both create and update)
     // ------------------------------------------------------------------
     function isValidUserProfileOwner(data, userId) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'email', 'isSuspended', 'suspendedReason', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'isSuspended', 'suspendedReason', 'reminderSettings', 'createdAt', 'updatedAt'])
         && data.uid is string
         && data.uid == userId
         && data.uid == request.auth.uid
@@ -107,13 +126,14 @@ service cloud.firestore {
         && isValidEmailString(data.email)
         && data.email == request.auth.token.email
         && hasValidSuspensionFields(data)
+        && isValidReminderSettings(data)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
     function isValidAdminSuspensionUpdate(data, prev) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'isSuspended', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'email', 'isSuspended', 'suspendedReason', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'isSuspended', 'suspendedReason', 'reminderSettings', 'createdAt', 'updatedAt'])
         && data.uid == prev.uid
         && data.displayName == prev.displayName
         && data.email == prev.email
@@ -184,6 +204,28 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidPushSubscription(data, userId) {
+      return data.keys().hasAll(['ownerId', 'endpoint', 'p256dh', 'auth', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'endpoint', 'p256dh', 'auth', 'deviceLabel', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.endpoint is string
+        && data.endpoint.size() >= 10
+        && data.endpoint.size() <= 1024
+        && data.endpoint.matches('^https://.*$')
+        && data.p256dh is string
+        && data.p256dh.size() >= 10
+        && data.p256dh.size() <= 256
+        && data.auth is string
+        && data.auth.size() >= 6
+        && data.auth.size() <= 128
+        && (!('deviceLabel' in data) || (data.deviceLabel is string && data.deviceLabel.size() <= 60))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // ------------------------------------------------------------------
     // /admins/{userId} — Console-managed Admin Role Markers (read own only)
     // ------------------------------------------------------------------
@@ -204,6 +246,7 @@ service cloud.firestore {
         && isValidUserProfileOwner(incoming(), userId)
         && (!('isSuspended' in incoming()) || incoming().isSuspended == false)
         && !('suspendedReason' in incoming())
+        && !('reminderSettings' in incoming())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
@@ -218,6 +261,7 @@ service cloud.firestore {
             incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
             || incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
             || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt'])
+            || (!isUserSuspended(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['reminderSettings', 'updatedAt']))
           )
         )
         || (
@@ -304,6 +348,30 @@ service cloud.firestore {
           );
 
         allow delete: if isActiveOwner(userId) && isValidId(expenseId);
+      }
+
+      // ----------------------------------------------------------------
+      // /users/{userId}/pushSubscriptions/{subId} — STRICTLY owner-only
+      // ----------------------------------------------------------------
+      match /pushSubscriptions/{subId} {
+        allow get: if isActiveOwner(userId) && isValidId(subId);
+        allow list: if isActiveOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isActiveOwner(userId)
+          && isValidId(subId)
+          && isValidPushSubscription(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isActiveOwner(userId)
+          && isValidId(subId)
+          && isValidPushSubscription(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['endpoint', 'p256dh', 'auth', 'deviceLabel', 'updatedAt']);
+
+        allow delete: if isActiveOwner(userId) && isValidId(subId);
       }
     }
   }

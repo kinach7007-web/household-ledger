@@ -27,7 +27,12 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { OperationType, auth, db, handleFirestoreError } from '../lib/firebase';
-import { UserProfile } from '../types/ledger';
+import { ReminderSettings, UserProfile } from '../types/ledger';
+import {
+  DEFAULT_REMINDER_SETTINGS,
+  parseReminderSettings,
+  sanitizeReminderSettings,
+} from '../utils/reminder';
 
 interface AuthContextValue {
   user: User | null;
@@ -44,6 +49,8 @@ interface AuthContextValue {
   refreshVerificationStatus: () => Promise<boolean>;
   sendResetPassword: (email: string) => Promise<void>;
   updateDisplayName: (nextName: string) => Promise<void>;
+  updateReminderSettings: (settings: ReminderSettings) => Promise<void>;
+  dismissReminderToday: (todayISO: string) => Promise<void>;
   changePassword: (currentPassword: string, nextPassword: string) => Promise<void>;
   deleteAccountWithData: (currentPassword: string) => Promise<void>;
 }
@@ -140,6 +147,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           isSuspended: data.isSuspended === true,
           suspendedReason:
             typeof data.suspendedReason === 'string' ? data.suspendedReason : undefined,
+          reminderSettings: parseReminderSettings(data.reminderSettings),
         });
       }
     } catch (error) {
@@ -186,6 +194,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           isSuspended: data.isSuspended === true,
           suspendedReason:
             typeof data.suspendedReason === 'string' ? data.suspendedReason : undefined,
+          reminderSettings: parseReminderSettings(data.reminderSettings),
         }));
       },
       (err) => {
@@ -276,6 +285,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const updateReminderSettings = useCallback(async (settings: ReminderSettings) => {
+    const current = auth.currentUser;
+    if (!current || !current.emailVerified) throw new Error('인증된 로그인이 필요합니다.');
+    const clean = sanitizeReminderSettings(settings);
+    const userPath = `users/${current.uid}`;
+    try {
+      await updateDoc(doc(db, 'users', current.uid), {
+        reminderSettings: clean,
+        updatedAt: serverTimestamp(),
+      });
+      setProfile((prev) => (prev ? { ...prev, reminderSettings: clean } : prev));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, userPath);
+    }
+  }, []);
+
+  const dismissReminderToday = useCallback(
+    async (todayISO: string) => {
+      const base = profile?.reminderSettings ?? DEFAULT_REMINDER_SETTINGS;
+      await updateReminderSettings({
+        ...base,
+        dismissedDate: todayISO,
+      });
+    },
+    [profile?.reminderSettings, updateReminderSettings]
+  );
+
   const changePassword = useCallback(
     async (currentPassword: string, nextPassword: string) => {
       const current = auth.currentUser;
@@ -331,6 +367,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         refreshVerificationStatus,
         sendResetPassword,
         updateDisplayName,
+        updateReminderSettings,
+        dismissReminderToday,
         changePassword,
         deleteAccountWithData,
       }}

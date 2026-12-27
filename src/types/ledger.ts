@@ -4,6 +4,15 @@ export type ExpenseType = 'variable' | 'fixed';
 
 export type ActiveTab = 'overview' | 'ledger' | 'accounts' | 'tags' | 'account' | 'admin';
 
+export type ReminderInterval = 1 | 3 | 7;
+
+export interface ReminderSettings {
+  enabled: boolean;
+  intervalDays: ReminderInterval;
+  time: string; // HH:mm (24h)
+  dismissedDate?: string; // YYYY-MM-DD
+}
+
 export interface UserProfile {
   uid: string;
   displayName: string;
@@ -11,6 +20,7 @@ export interface UserProfile {
   createdAt?: string;
   isSuspended?: boolean;
   suspendedReason?: string;
+  reminderSettings?: ReminderSettings;
 }
 
 export interface BankAccount {
