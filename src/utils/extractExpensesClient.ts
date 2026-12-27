@@ -149,27 +149,44 @@ export async function extractExpensesFromPhoto(params: {
     }),
   });
 
+  let rawText = '';
   let data: unknown = null;
   try {
-    data = await response.json();
+    rawText = await response.text();
+    data = rawText ? JSON.parse(rawText) : null;
   } catch {
     data = null;
   }
 
   if (!response.ok) {
-    const serverMsg =
+    const jsonError =
       typeof data === 'object' &&
       data !== null &&
       'error' in data &&
       typeof (data as { error?: unknown }).error === 'string'
         ? (data as { error: string }).error
-        : response.status === 404
+        : '';
+
+    const plainClue =
+      !jsonError && rawText
+        ? rawText
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 90)
+        : '';
+
+    const serverMsg =
+      jsonError ||
+      (response.status === 404
         ? '사진 분석 서버(/api/extract-expenses)를 찾을 수 없습니다. (HTTP 404) 앱이 최신 서버 버전으로 배포되었는지 확인해 주세요.'
         : response.status === 413
         ? '사진 용량이 너무 큽니다. 더 작은 사진으로 다시 시도해 주세요. (HTTP 413)'
         : response.status === 504 || response.status === 502
         ? `사진 분석 서버 응답이 지연되었거나 오류가 발생했습니다. (HTTP ${response.status})`
-        : `사진 분석에 실패했습니다. 잠시 후 다시 시도해 주세요. (HTTP ${response.status})`;
+        : plainClue
+        ? `사진 분석에 실패했습니다. (HTTP ${response.status}: ${plainClue})`
+        : `사진 분석에 실패했습니다. 잠시 후 다시 시도해 주세요. (HTTP ${response.status})`);
     throw new Error(serverMsg);
   }
 

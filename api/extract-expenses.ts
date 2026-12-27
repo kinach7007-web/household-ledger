@@ -1,8 +1,8 @@
-import { getAdminServices } from './_lib/firebaseAdmin.js';
+import { getAdminServices } from './_lib/firebaseAdmin.ts';
 import {
   ExtractExpensesError,
   extractExpensesFromImage,
-} from './_lib/extractExpenses.js';
+} from './_lib/extractExpenses.ts';
 
 interface VercelReq {
   method?: string;
@@ -43,9 +43,18 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     return;
   }
 
+  let rawBody: unknown = req.body;
+  if (typeof rawBody === 'string') {
+    try {
+      rawBody = JSON.parse(rawBody);
+    } catch {
+      res.status(400).json({ error: '요청 데이터 형식이 올바르지 않습니다.' });
+      return;
+    }
+  }
   const body =
-    typeof req.body === 'object' && req.body !== null
-      ? (req.body as Record<string, unknown>)
+    typeof rawBody === 'object' && rawBody !== null
+      ? (rawBody as Record<string, unknown>)
       : {};
 
   try {

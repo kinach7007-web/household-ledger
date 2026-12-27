@@ -255,7 +255,7 @@ export async function extractExpensesFromImage(input: {
   let rawText = '';
   try {
     const interaction = await ai.interactions.create({
-      model: 'gemini-helium',
+      model: 'gemini-3.5-flash-lite',
       system_instruction: SYSTEM_INSTRUCTION,
       input: [
         {
@@ -268,9 +268,6 @@ export async function extractExpensesFromImage(input: {
           text: userPrompt,
         },
       ],
-      generation_config: {
-        thinking_level: 'low',
-      },
       store: false,
       response_format: {
         type: 'text',

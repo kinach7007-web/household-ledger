@@ -1,5 +1,5 @@
-import webpush from 'web-push';
-import { getAdminServices } from './_lib/firebaseAdmin.js';
+import * as webpush from 'web-push';
+import { getAdminServices } from './_lib/firebaseAdmin.ts';
 
 interface VercelReq {
   method?: string;
