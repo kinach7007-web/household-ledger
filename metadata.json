@@ -1,0 +1,6 @@
+{
+  "name": "지출장부",
+  "description": "수입이 불규칙한 사업자를 위한 지출 전용 가계부. 통장별 출금 관리와 태그별 지출 분류에 특화되어 있습니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

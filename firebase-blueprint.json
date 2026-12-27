@@ -1,0 +1,254 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile stored per authenticated user (PII isolated to owner).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name or nickname.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "minLength": 3,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile document was last updated."
+        },
+        "isSuspended": {
+          "type": "boolean",
+          "description": "Optional admin-controlled flag blocking account access to ledger data."
+        },
+        "suspendedReason": {
+          "type": "string",
+          "description": "Optional reason shown to a suspended user.",
+          "minLength": 0,
+          "maxLength": 100
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Manually created via Firebase Console only. Document existence under /admins/{userId} grants member-management admin privileges (Option A: no access to other users' accounts, tags, or expenses).",
+      "type": "object",
+      "properties": {
+        "note": {
+          "type": "string",
+          "description": "Optional note about the admin entry.",
+          "minLength": 0,
+          "maxLength": 80
+        }
+      }
+    },
+    "BankAccount": {
+      "title": "BankAccount",
+      "description": "A user-registered bank account or card settlement account used for expense outflows.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the owning user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Account nickname.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "bankName": {
+          "type": "string",
+          "description": "Bank or card issuer name.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "lastFour": {
+          "type": "string",
+          "description": "Optional last 4 digits of account number.",
+          "minLength": 0,
+          "maxLength": 4,
+          "pattern": "^[0-9]{0,4}$"
+        },
+        "purpose": {
+          "type": "string",
+          "description": "Account purpose classification.",
+          "enum": ["사업용", "개인용", "세금·고정비", "카드결제"]
+        },
+        "monthlyLimit": {
+          "type": "number",
+          "description": "Optional monthly outflow cap in KRW (positive integer)."
+        },
+        "color": {
+          "type": "string",
+          "description": "Hex color swatch used for visual identification.",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on last update."
+        }
+      },
+      "required": ["ownerId", "name", "bankName", "purpose", "color", "createdAt", "updatedAt"]
+    },
+    "ExpenseTag": {
+      "title": "ExpenseTag",
+      "description": "User-defined category tag for classifying expenses.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the owning user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Tag display label.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "color": {
+          "type": "string",
+          "description": "Hex color swatch for charts and indicators.",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "monthlyTarget": {
+          "type": "number",
+          "description": "Optional monthly spending target in KRW (positive integer)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on last update."
+        }
+      },
+      "required": ["ownerId", "name", "color", "createdAt", "updatedAt"]
+    },
+    "ExpenseItem": {
+      "title": "ExpenseItem",
+      "description": "Single expense outflow record belonging to a user and referencing a registered BankAccount.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the owning user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Expense date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Expense amount in KRW (strictly positive integer >= 1)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Merchant or expense description.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "accountId": {
+          "type": "string",
+          "description": "Document ID of the referenced BankAccount under the same user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tagIds": {
+          "type": "array",
+          "description": "Up to 10 ExpenseTag IDs assigned to this expense."
+        },
+        "expenseType": {
+          "type": "string",
+          "description": "Whether the expense is variable or fixed.",
+          "enum": ["variable", "fixed"]
+        },
+        "memo": {
+          "type": "string",
+          "description": "Optional note about the expense.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on last update."
+        }
+      },
+      "required": ["ownerId", "date", "amount", "description", "accountId", "tagIds", "expenseType", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Read-own-only admin role marker managed exclusively in the Firebase Console."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private profile document per registered user. Owner can read/update displayName/email; verified admins can list profiles and toggle isSuspended/suspendedReason only."
+    },
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/BankAccount" },
+      "description": "Bank accounts registered by the owning user."
+    },
+    "/users/{userId}/tags/{tagId}": {
+      "schema": { "$ref": "#/entities/ExpenseTag" },
+      "description": "Expense tags defined by the owning user."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseItem" },
+      "description": "Expense outflow records belonging to the owning user."
+    }
+  }
+}
