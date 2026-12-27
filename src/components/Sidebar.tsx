@@ -85,9 +85,11 @@ export function Sidebar({
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-[#e7d8b4] border-r-2 border-[#1f160d] w-64 select-none">
+      {/* iOS PWA status-bar safe area spacer + vintage tri-color stripe */}
+      <div className="pt-safe bg-[#284a2f] shrink-0 lg:hidden" aria-hidden="true" />
+      <div className="h-[6px] w-full reggae-stripe shrink-0" aria-hidden="true" />
       {/* Brand header - single element wordmark */}
-      <div className="relative h-16 px-6 flex items-center justify-between border-b border-[#1f160d]/75 shrink-0">
-        <div className="h-[6px] w-full reggae-stripe absolute inset-x-0 top-0 pointer-events-none" aria-hidden="true" />
+      <div className="h-16 px-6 flex items-center justify-between border-b border-[#1f160d]/75 shrink-0">
         <button
           type="button"
           onClick={() => {

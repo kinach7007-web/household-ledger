@@ -83,7 +83,7 @@ export function AuthScreen() {
     };
 
     return (
-      <div className="min-h-screen bg-transparent flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-transparent flex flex-col items-center justify-center px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className="relative overflow-hidden w-full max-w-md bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-8 space-y-6">
           <div className="h-[6px] w-full reggae-stripe absolute inset-x-0 top-0 pointer-events-none" aria-hidden="true" />
           <div className="space-y-2 text-center">
@@ -214,7 +214,7 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-transparent flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-transparent flex flex-col items-center justify-center px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <div className="w-full max-w-md space-y-6">
         {/* Wordmark */}
         <div className="text-center space-y-1.5">

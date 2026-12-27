@@ -499,8 +499,10 @@ export default function App() {
       {/* Main Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar Contract: Breadcrumb on left, 1 primary CTA on right */}
-        <header className="h-12 sm:h-16 bg-[#e7d8b4] border-b-2 border-[#1f160d] px-3.5 sm:px-8 flex items-center justify-between gap-3 sticky top-0 z-30">
-          <div className="h-[6px] w-full reggae-stripe absolute inset-x-0 top-0 pointer-events-none" aria-hidden="true" />
+        <header className="sticky top-0 z-30 bg-[#284a2f] shrink-0">
+          <div className="pt-safe bg-[#284a2f]" aria-hidden="true" />
+          <div className="h-[6px] w-full reggae-stripe" aria-hidden="true" />
+          <div className="h-12 sm:h-16 bg-[#e7d8b4] border-b-2 border-[#1f160d] px-3.5 sm:px-8 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
@@ -552,6 +554,7 @@ export default function App() {
             <Plus className="w-4 h-4" />
             <span>지출 기록</span>
           </button>
+          </div>
         </header>
 
         {/* Main Content Canvas */}
