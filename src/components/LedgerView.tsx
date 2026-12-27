@@ -127,24 +127,24 @@ export function LedgerView({
   return (
     <div className="space-y-4">
       {/* Filter Toolbar */}
-      <section className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+      <section className="bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-3 sm:p-4 space-y-2.5 sm:space-y-3">
         <div className="flex items-center gap-2 md:flex-wrap md:gap-3">
           {/* Search Input */}
           <div className="relative flex-1 min-w-0 md:min-w-[220px]">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#5c4932] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={filter.search}
               onChange={(e) => onChangeFilter({ ...filter, search: e.target.value })}
               placeholder="사용처, 통장, 태그 검색"
-              className="w-full min-h-[42px] md:min-h-0 pl-9 pr-8 py-2 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none"
+              className="w-full min-h-[42px] md:min-h-0 pl-9 pr-8 py-2 text-sm text-[#1f160d] bg-[#f5ecd4] border border-[#1f160d]/75 rounded-lg focus:bg-[#faf4e3] focus:border-[#1f160d] focus:outline-none"
             />
             {filter.search && (
               <button
                 type="button"
                 onClick={() => onChangeFilter({ ...filter, search: '' })}
                 aria-label="검색어 지우기"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-slate-700"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] flex items-center justify-center text-[#5c4932] hover:text-[#633f06]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -158,8 +158,8 @@ export function LedgerView({
             aria-expanded={mobileFiltersOpen}
             className={`md:hidden inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
               mobileFiltersOpen || activeDropdownFilterCount > 0
-                ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-white text-slate-700 border-slate-200'
+                ? 'bg-[#2d5e34] text-[#f7edd6] border-[#1f160d]'
+                : 'bg-[#f0e5c8] text-[#382b1d] border-[#1f160d]/75'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -174,7 +174,7 @@ export function LedgerView({
               aria-label="통장 필터"
               value={filter.accountId}
               onChange={(e) => onChangeFilter({ ...filter, accountId: e.target.value })}
-              className="px-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+              className="px-3 py-2 text-sm text-[#382b1d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-lg focus:border-[#1f160d] focus:outline-none"
             >
               <option value="all">모든 통장</option>
               {accounts.map((acc) => (
@@ -188,7 +188,7 @@ export function LedgerView({
               aria-label="태그 필터"
               value={filter.tagId}
               onChange={(e) => onChangeFilter({ ...filter, tagId: e.target.value })}
-              className="px-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+              className="px-3 py-2 text-sm text-[#382b1d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-lg focus:border-[#1f160d] focus:outline-none"
             >
               <option value="all">모든 태그</option>
               {tags.map((tag) => (
@@ -207,7 +207,7 @@ export function LedgerView({
                   sortBy: e.target.value as LedgerFilter['sortBy'],
                 })
               }
-              className="px-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+              className="px-3 py-2 text-sm text-[#382b1d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-lg focus:border-[#1f160d] focus:outline-none"
             >
               <option value="date_desc">최신순</option>
               <option value="date_asc">오래된순</option>
@@ -219,13 +219,13 @@ export function LedgerView({
 
         {/* Mobile Expandable Filter Panel */}
         {mobileFiltersOpen && (
-          <div className="md:hidden pt-2.5 border-t border-slate-100 space-y-2.5">
+          <div className="md:hidden pt-2.5 border-t border-[#1f160d]/25 space-y-2.5">
             <div className="grid grid-cols-2 gap-2">
               <select
                 aria-label="통장 필터"
                 value={filter.accountId}
                 onChange={(e) => onChangeFilter({ ...filter, accountId: e.target.value })}
-                className="w-full min-h-[42px] px-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                className="w-full min-h-[42px] px-3 py-2 text-sm text-[#382b1d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-lg focus:border-[#1f160d] focus:outline-none"
               >
                 <option value="all">모든 통장</option>
                 {accounts.map((acc) => (
@@ -239,7 +239,7 @@ export function LedgerView({
                 aria-label="태그 필터"
                 value={filter.tagId}
                 onChange={(e) => onChangeFilter({ ...filter, tagId: e.target.value })}
-                className="w-full min-h-[42px] px-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                className="w-full min-h-[42px] px-3 py-2 text-sm text-[#382b1d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-lg focus:border-[#1f160d] focus:outline-none"
               >
                 <option value="all">모든 태그</option>
                 {tags.map((tag) => (
@@ -258,7 +258,7 @@ export function LedgerView({
                     sortBy: e.target.value as LedgerFilter['sortBy'],
                   })
                 }
-                className="col-span-2 w-full min-h-[42px] px-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                className="col-span-2 w-full min-h-[42px] px-3 py-2 text-sm text-[#382b1d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-lg focus:border-[#1f160d] focus:outline-none"
               >
                 <option value="date_desc">최신순 (날짜별 묶음)</option>
                 <option value="date_asc">오래된순 (날짜별 묶음)</option>
@@ -268,7 +268,7 @@ export function LedgerView({
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
+              <div className="inline-flex items-center p-1 bg-[#dfd0a8] rounded-lg">
                 {(
                   [
                     { id: 'all', label: '전체' },
@@ -282,8 +282,8 @@ export function LedgerView({
                     onClick={() => onChangeFilter({ ...filter, expenseType: opt.id })}
                     className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                       filter.expenseType === opt.id
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#d99f26] text-[#1f160d] font-semibold border border-[#1f160d] shadow-[1px_1px_0_0_#1f160d]'
+                        : 'text-[#4b3b27] hover:text-[#1f160d]'
                     }`}
                   >
                     {opt.label}
@@ -295,9 +295,9 @@ export function LedgerView({
                 type="button"
                 onClick={handleExportCSV}
                 disabled={filteredExpenses.length === 0}
-                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 disabled:opacity-40 rounded-lg whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-medium text-[#382b1d] bg-[#f0e5c8] hover:bg-[#e8d9b5] border border-[#1f160d]/75 disabled:opacity-40 rounded-lg whitespace-nowrap"
               >
-                <Download className="w-3.5 h-3.5 text-slate-500" />
+                <Download className="w-3.5 h-3.5 text-[#5c4932]" />
                 <span>CSV</span>
               </button>
             </div>
@@ -305,14 +305,14 @@ export function LedgerView({
         )}
 
         {/* Mobile Compact Summary Strip */}
-        <div className="md:hidden flex items-center justify-between gap-2 pt-1 text-xs text-slate-600">
+        <div className="md:hidden flex items-center justify-between gap-2 pt-1 text-xs text-[#4b3b27]">
           <div className="flex items-center gap-1.5 whitespace-nowrap">
             <span className="font-mono tabular-nums font-medium">{filteredExpenses.length}건</span>
-            <span aria-hidden="true" className="text-slate-300">
+            <span aria-hidden="true" className="text-[#725e43]">
               ·
             </span>
             <span>합계</span>
-            <span className="text-sm font-mono font-semibold tabular-nums text-slate-900">
+            <span className="text-sm font-mono font-semibold tabular-nums text-[#1f160d]">
               {formatKRW(filteredTotal)}
             </span>
           </div>
@@ -320,7 +320,7 @@ export function LedgerView({
             <button
               type="button"
               onClick={resetFilters}
-              className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+              className="text-xs font-medium text-[#7a5009] hover:text-[#633f06] whitespace-nowrap"
             >
               초기화
             </button>
@@ -328,9 +328,9 @@ export function LedgerView({
         </div>
 
         {/* Desktop Second row: Expense Type Segmented Control + Summary + CSV Export */}
-        <div className="hidden md:flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        <div className="hidden md:flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#1f160d]/25">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
+            <div className="inline-flex items-center p-1 bg-[#dfd0a8] rounded-lg">
               {(
                 [
                   { id: 'all', label: '전체' },
@@ -344,8 +344,8 @@ export function LedgerView({
                   onClick={() => onChangeFilter({ ...filter, expenseType: opt.id })}
                   className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                     filter.expenseType === opt.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#d99f26] text-[#1f160d] font-semibold border border-[#1f160d] shadow-[1px_1px_0_0_#1f160d]'
+                      : 'text-[#4b3b27] hover:text-[#1f160d]'
                   }`}
                 >
                   {opt.label}
@@ -357,7 +357,7 @@ export function LedgerView({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+                className="text-xs font-medium text-[#7a5009] hover:text-[#633f06] whitespace-nowrap"
               >
                 필터 초기화
               </button>
@@ -365,13 +365,13 @@ export function LedgerView({
           </div>
 
           <div className="flex items-center justify-end gap-4">
-            <div className="text-xs text-slate-600 flex items-center gap-2 whitespace-nowrap">
+            <div className="text-xs text-[#4b3b27] flex items-center gap-2 whitespace-nowrap">
               <span className="font-mono tabular-nums">{filteredExpenses.length}건</span>
-              <span aria-hidden="true" className="text-slate-300">
+              <span aria-hidden="true" className="text-[#725e43]">
                 ·
               </span>
               <span>합계</span>
-              <span className="text-sm font-mono font-semibold tabular-nums text-slate-900">
+              <span className="text-sm font-mono font-semibold tabular-nums text-[#1f160d]">
                 {formatKRW(filteredTotal)}
               </span>
             </div>
@@ -380,9 +380,9 @@ export function LedgerView({
               type="button"
               onClick={handleExportCSV}
               disabled={filteredExpenses.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 disabled:opacity-40 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#382b1d] bg-[#f0e5c8] hover:bg-[#e8d9b5] border border-[#1f160d]/75 disabled:opacity-40 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
-              <Download className="w-3.5 h-3.5 text-slate-500" />
+              <Download className="w-3.5 h-3.5 text-[#5c4932]" />
               <span>CSV 내보내기</span>
             </button>
           </div>
@@ -390,15 +390,15 @@ export function LedgerView({
       </section>
 
       {/* High-Density Ledger Table */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <section className="bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] overflow-hidden">
         {filteredExpenses.length === 0 ? (
           <div className="p-12 text-center">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-sm font-semibold text-[#1f160d]">
               {hasActiveFilter
                 ? '조건에 맞는 지출 내역이 없습니다'
                 : `${formatMonthLabel(selectedMonth)}에 기록된 지출이 없습니다`}
             </h3>
-            <p className="mt-1.5 text-xs text-slate-500">
+            <p className="mt-1.5 text-xs text-[#5c4932]">
               {hasActiveFilter
                 ? '검색어나 통장·태그 필터를 변경해 보세요.'
                 : '지출을 기록하면 이곳에 날짜순으로 정리됩니다.'}
@@ -408,7 +408,7 @@ export function LedgerView({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap"
+                  className="px-4 py-2 text-xs font-medium text-[#382b1d] bg-[#dfd0a8] hover:bg-[#c2ae7d] rounded-lg whitespace-nowrap"
                 >
                   필터 초기화
                 </button>
@@ -416,7 +416,7 @@ export function LedgerView({
                 <button
                   type="button"
                   onClick={onOpenNewExpense}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] rounded-lg whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>지출 기록하기</span>
@@ -432,20 +432,20 @@ export function LedgerView({
                 ? mobileDateGroups.map((group, groupIdx) => (
                     <div key={group.date}>
                       <div
-                        className={`px-4 py-2 bg-slate-50/90 flex items-center justify-between gap-2 text-xs ${
-                          groupIdx > 0 ? 'border-t border-slate-200' : ''
-                        } border-b border-slate-100`}
+                        className={`px-4 py-2 bg-[#dfd0a8] flex items-center justify-between gap-2 text-xs ${
+                          groupIdx > 0 ? 'border-t border-[#1f160d]/75' : ''
+                        } border-b border-[#1f160d]/25`}
                       >
-                        <span className="font-mono font-semibold tabular-nums text-slate-600">
+                        <span className="font-mono font-semibold tabular-nums text-[#4b3b27]">
                           {selectedMonth === 'all' ? group.date : formatShortDate(group.date)} (
                           {formatWeekday(group.date)})
                         </span>
-                        <span className="font-mono font-semibold tabular-nums text-slate-900">
+                        <span className="font-mono font-semibold tabular-nums text-[#1f160d]">
                           {formatKRW(group.total)}
                         </span>
                       </div>
 
-                      <div className="divide-y divide-slate-100">
+                      <div className="divide-y divide-[#1f160d]/20">
                         {group.items.map((item) => {
                           const acc = accountMap.get(item.accountId);
                           const itemTags = item.tagIds
@@ -461,35 +461,35 @@ export function LedgerView({
                                   onClick={() => onEditExpense(item)}
                                   className="flex-1 min-w-0 text-left space-y-1"
                                 >
-                                  <div className="text-sm font-semibold text-slate-900 truncate">
+                                  <div className="text-sm font-semibold text-[#1f160d] truncate">
                                     {item.description}
                                   </div>
-                                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
-                                    <span className="font-medium text-slate-600">
+                                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5c4932]">
+                                    <span className="font-medium text-[#4b3b27]">
                                       {acc ? acc.name : '미지정'}
                                     </span>
-                                    <span aria-hidden="true" className="text-slate-300">
+                                    <span aria-hidden="true" className="text-[#725e43]">
                                       ·
                                     </span>
                                     <span>{item.expenseType === 'fixed' ? '고정' : '변동'}</span>
                                     {itemTags.length > 0 && (
                                       <>
-                                        <span aria-hidden="true" className="text-slate-300">
+                                        <span aria-hidden="true" className="text-[#725e43]">
                                           ·
                                         </span>
-                                        <span className="text-slate-600">
+                                        <span className="text-[#4b3b27]">
                                           {itemTags.map((t) => t.name).join(', ')}
                                         </span>
                                       </>
                                     )}
                                   </div>
                                   {item.memo && (
-                                    <p className="text-xs text-slate-400 truncate">{item.memo}</p>
+                                    <p className="text-xs text-[#5c4932] truncate">{item.memo}</p>
                                   )}
                                 </button>
 
                                 <div className="flex flex-col items-end gap-1 shrink-0">
-                                  <span className="text-sm font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap">
+                                  <span className="text-sm font-mono font-semibold tabular-nums text-[#1f160d] whitespace-nowrap">
                                     {formatKRW(item.amount)}
                                   </span>
                                   {isConfirming ? (
@@ -497,7 +497,7 @@ export function LedgerView({
                                       <button
                                         type="button"
                                         onClick={() => setConfirmDeleteId(null)}
-                                        className="px-2 py-1 text-xs font-medium text-slate-500"
+                                        className="px-2 py-1 text-xs font-medium text-[#5c4932]"
                                       >
                                         취소
                                       </button>
@@ -507,7 +507,7 @@ export function LedgerView({
                                           onDeleteExpense(item.id);
                                           setConfirmDeleteId(null);
                                         }}
-                                        className="px-2.5 py-1 text-xs font-medium text-white bg-red-600 rounded-md"
+                                        className="px-2.5 py-1 text-xs font-medium text-[#f7edd6] bg-[#b83c18] rounded-md"
                                       >
                                         삭제
                                       </button>
@@ -517,7 +517,7 @@ export function LedgerView({
                                       type="button"
                                       onClick={() => setConfirmDeleteId(item.id)}
                                       aria-label={`${item.description} 삭제`}
-                                      className="min-w-[36px] min-h-[36px] -mr-2 inline-flex items-center justify-center text-slate-300 hover:text-red-600 transition-colors"
+                                      className="min-w-[36px] min-h-[36px] -mr-2 inline-flex items-center justify-center text-[#725e43] hover:text-[#7a240c] transition-colors"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
@@ -531,7 +531,7 @@ export function LedgerView({
                     </div>
                   ))
                 : (
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-[#1f160d]/20">
                       {filteredExpenses.map((item) => {
                         const acc = accountMap.get(item.accountId);
                         const itemTags = item.tagIds
@@ -547,43 +547,43 @@ export function LedgerView({
                                 onClick={() => onEditExpense(item)}
                                 className="flex-1 min-w-0 text-left space-y-1"
                               >
-                                <div className="text-sm font-semibold text-slate-900 truncate">
+                                <div className="text-sm font-semibold text-[#1f160d] truncate">
                                   {item.description}
                                 </div>
-                                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
+                                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5c4932]">
                                   <span className="font-mono tabular-nums">
                                     {selectedMonth === 'all'
                                       ? item.date
                                       : formatShortDate(item.date)}
                                   </span>
-                                  <span aria-hidden="true" className="text-slate-300">
+                                  <span aria-hidden="true" className="text-[#725e43]">
                                     ·
                                   </span>
-                                  <span className="font-medium text-slate-600">
+                                  <span className="font-medium text-[#4b3b27]">
                                     {acc ? acc.name : '미지정'}
                                   </span>
-                                  <span aria-hidden="true" className="text-slate-300">
+                                  <span aria-hidden="true" className="text-[#725e43]">
                                     ·
                                   </span>
                                   <span>{item.expenseType === 'fixed' ? '고정' : '변동'}</span>
                                   {itemTags.length > 0 && (
                                     <>
-                                      <span aria-hidden="true" className="text-slate-300">
+                                      <span aria-hidden="true" className="text-[#725e43]">
                                         ·
                                       </span>
-                                      <span className="text-slate-600">
+                                      <span className="text-[#4b3b27]">
                                         {itemTags.map((t) => t.name).join(', ')}
                                       </span>
                                     </>
                                   )}
                                 </div>
                                 {item.memo && (
-                                  <p className="text-xs text-slate-400 truncate">{item.memo}</p>
+                                  <p className="text-xs text-[#5c4932] truncate">{item.memo}</p>
                                 )}
                               </button>
 
                               <div className="flex flex-col items-end gap-1 shrink-0">
-                                <span className="text-sm font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap">
+                                <span className="text-sm font-mono font-semibold tabular-nums text-[#1f160d] whitespace-nowrap">
                                   {formatKRW(item.amount)}
                                 </span>
                                 {isConfirming ? (
@@ -591,7 +591,7 @@ export function LedgerView({
                                     <button
                                       type="button"
                                       onClick={() => setConfirmDeleteId(null)}
-                                      className="px-2 py-1 text-xs font-medium text-slate-500"
+                                      className="px-2 py-1 text-xs font-medium text-[#5c4932]"
                                     >
                                       취소
                                     </button>
@@ -601,7 +601,7 @@ export function LedgerView({
                                         onDeleteExpense(item.id);
                                         setConfirmDeleteId(null);
                                       }}
-                                      className="px-2.5 py-1 text-xs font-medium text-white bg-red-600 rounded-md"
+                                      className="px-2.5 py-1 text-xs font-medium text-[#f7edd6] bg-[#b83c18] rounded-md"
                                     >
                                       삭제
                                     </button>
@@ -611,7 +611,7 @@ export function LedgerView({
                                     type="button"
                                     onClick={() => setConfirmDeleteId(item.id)}
                                     aria-label={`${item.description} 삭제`}
-                                    className="min-w-[36px] min-h-[36px] -mr-2 inline-flex items-center justify-center text-slate-300 hover:text-red-600 transition-colors"
+                                    className="min-w-[36px] min-h-[36px] -mr-2 inline-flex items-center justify-center text-[#725e43] hover:text-[#7a240c] transition-colors"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -629,7 +629,7 @@ export function LedgerView({
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                <tr className="border-b border-[#1f160d]/75 bg-[#dfd0a8] text-xs font-medium text-[#5c4932]">
                   <th className="py-3 pl-6 pr-3 whitespace-nowrap">날짜</th>
                   <th className="py-3 px-3">지출 내용</th>
                   <th className="py-3 px-3 whitespace-nowrap">출금 통장</th>
@@ -639,7 +639,7 @@ export function LedgerView({
                   <th className="py-3 pl-3 pr-6 text-right whitespace-nowrap">관리</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-[#1f160d]/20 text-sm">
                 {filteredExpenses.map((item) => {
                   const acc = accountMap.get(item.accountId);
                   const itemTags = item.tagIds
@@ -650,16 +650,16 @@ export function LedgerView({
                   return (
                     <tr
                       key={item.id}
-                      className="hover:bg-slate-50/80 transition-colors"
+                      className="hover:bg-[#e8d9b5] transition-colors"
                     >
-                      <td className="py-3 pl-6 pr-3 font-mono text-xs tabular-nums text-slate-500 whitespace-nowrap">
+                      <td className="py-3 pl-6 pr-3 font-mono text-xs tabular-nums text-[#5c4932] whitespace-nowrap">
                         {selectedMonth === 'all' ? item.date : formatShortDate(item.date)} (
                         {formatWeekday(item.date)})
                       </td>
                       <td className="py-3 px-3 min-w-[200px]">
-                        <div className="font-medium text-slate-900">{item.description}</div>
+                        <div className="font-medium text-[#1f160d]">{item.description}</div>
                         {item.memo && (
-                          <div className="text-xs text-slate-500 mt-0.5 truncate max-w-sm">
+                          <div className="text-xs text-[#5c4932] mt-0.5 truncate max-w-sm">
                             {item.memo}
                           </div>
                         )}
@@ -669,29 +669,29 @@ export function LedgerView({
                           <button
                             type="button"
                             onClick={() => onChangeFilter({ ...filter, accountId: acc.id })}
-                            className="text-xs text-slate-700 hover:text-blue-600 transition-colors text-left"
+                            className="text-xs text-[#382b1d] hover:text-[#633f06] transition-colors text-left"
                           >
                             <span className="font-medium">{acc.name}</span>
-                            <span className="text-slate-400"> · {acc.bankName}</span>
+                            <span className="text-[#5c4932]"> · {acc.bankName}</span>
                           </button>
                         ) : (
-                          <span className="text-xs text-slate-400">미지정</span>
+                          <span className="text-xs text-[#5c4932]">미지정</span>
                         )}
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
                         {itemTags.length > 0 ? (
-                          <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                          <div className="flex items-center gap-1.5 text-xs text-[#4b3b27]">
                             {itemTags.map((t, idx) => (
                               <React.Fragment key={t.id}>
                                 {idx > 0 && (
-                                  <span aria-hidden="true" className="text-slate-300">
+                                  <span aria-hidden="true" className="text-[#725e43]">
                                     ·
                                   </span>
                                 )}
                                 <button
                                   type="button"
                                   onClick={() => onChangeFilter({ ...filter, tagId: t.id })}
-                                  className="hover:text-blue-600 hover:underline transition-colors"
+                                  className="hover:text-[#633f06] hover:underline transition-colors"
                                 >
                                   {t.name}
                                 </button>
@@ -699,13 +699,13 @@ export function LedgerView({
                             ))}
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-400">미지정</span>
+                          <span className="text-xs text-[#5c4932]">미지정</span>
                         )}
                       </td>
-                      <td className="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">
+                      <td className="py-3 px-3 text-xs text-[#5c4932] whitespace-nowrap">
                         {item.expenseType === 'fixed' ? '고정' : '변동'}
                       </td>
-                      <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap">
+                      <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums text-[#1f160d] whitespace-nowrap">
                         {formatKRW(item.amount)}
                       </td>
                       <td className="py-3 pl-3 pr-6 text-right whitespace-nowrap">
@@ -717,14 +717,14 @@ export function LedgerView({
                                 onDeleteExpense(item.id);
                                 setConfirmDeleteId(null);
                               }}
-                              className="px-2 py-1 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-md"
+                              className="px-2 py-1 text-xs font-medium text-[#f7edd6] bg-[#b83c18] hover:bg-[#993012] rounded-md"
                             >
                               삭제 확인
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="px-2 py-1 text-xs font-medium text-slate-600 hover:text-slate-900"
+                              className="px-2 py-1 text-xs font-medium text-[#4b3b27] hover:text-[#1f160d]"
                             >
                               취소
                             </button>
@@ -735,7 +735,7 @@ export function LedgerView({
                               type="button"
                               onClick={() => onEditExpense(item)}
                               aria-label={`${item.description} 수정`}
-                              className="p-1.5 text-slate-400 hover:text-slate-900 rounded-md transition-colors"
+                              className="p-1.5 text-[#5c4932] hover:text-[#1f160d] rounded-md transition-colors"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
@@ -743,7 +743,7 @@ export function LedgerView({
                               type="button"
                               onClick={() => setConfirmDeleteId(item.id)}
                               aria-label={`${item.description} 삭제`}
-                              className="p-1.5 text-slate-400 hover:text-red-600 rounded-md transition-colors"
+                              className="p-1.5 text-[#5c4932] hover:text-[#7a240c] rounded-md transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>

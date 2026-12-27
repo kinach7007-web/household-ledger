@@ -180,7 +180,7 @@ export function OverviewView({
       rows.push({
         id: '__untagged__',
         name: '태그 미지정',
-        color: '#94A3B8',
+        color: '#6B7268',
         amount: untaggedAmount,
         count: untaggedCount,
         share: metrics.total > 0 ? Math.round((untaggedAmount / metrics.total) * 100) : 0,
@@ -227,17 +227,17 @@ export function OverviewView({
 
   if (monthExpenses.length === 0) {
     return (
-      <div className="bg-white border border-slate-200 rounded-xl p-8 sm:p-12 text-center">
-        <h2 className="text-base font-semibold text-slate-900">
+      <div className="bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-8 sm:p-12 text-center">
+        <h2 className="text-base font-semibold text-[#1f160d]">
           {formatMonthLabel(selectedMonth)}에 기록된 지출이 없습니다
         </h2>
-        <p className="mt-2 text-sm text-slate-500 max-w-md mx-auto">
+        <p className="mt-2 text-sm text-[#5c4932] max-w-md mx-auto">
           지출 내역을 입력하면 통장별 출금 흐름, 고정·변동 지출 비중, 태그별 분석이 자동으로 집계됩니다.
         </p>
         <button
           type="button"
           onClick={onOpenNewExpense}
-          className="mt-6 inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap"
+          className="mt-6 inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] rounded-lg transition-colors whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           <span>첫 지출 기록하기</span>
@@ -251,24 +251,24 @@ export function OverviewView({
       {/* KPI Strip - 2x2 grid on mobile, single-row hairline strip on xl desktop */}
       <section
         aria-label="주요 지출 지표"
-        className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 xl:grid-cols-4 overflow-hidden"
+        className="bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] grid grid-cols-2 xl:grid-cols-4 overflow-hidden"
       >
         {/* Total Outflow (Focal Anchor) */}
-        <div className="p-4 sm:p-6 border-r border-b xl:border-b-0 border-slate-200 min-w-0">
-          <div className="text-xs font-medium text-slate-500 truncate">
+        <div className="p-4 sm:p-6 border-r border-b xl:border-b-0 border-[#1f160d]/75 min-w-0">
+          <div className="text-xs font-medium text-[#5c4932] truncate">
             {formatMonthLabel(selectedMonth)} 총 지출
           </div>
-          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-mono font-semibold tabular-nums tracking-tight text-slate-900 break-all sm:break-normal">
+          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-mono font-semibold tabular-nums tracking-tight text-[#1f160d] break-all sm:break-normal">
             {formatKRW(metrics.total)}
           </div>
-          <div className="mt-1.5 sm:mt-2 text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <div className="mt-1.5 sm:mt-2 text-xs text-[#5c4932] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <span className="font-mono tabular-nums">{metrics.count}건</span>
             {metrics.momPct !== null && metrics.momDiff !== null && (
               <>
                 <span aria-hidden="true">·</span>
                 <span
                   className={`font-mono tabular-nums font-medium ${
-                    metrics.momDiff > 0 ? 'text-red-600' : 'text-emerald-700'
+                    metrics.momDiff > 0 ? 'text-[#962f12]' : 'text-[#214a27]'
                   }`}
                 >
                   전월 {metrics.momDiff > 0 ? '+' : ''}
@@ -280,15 +280,15 @@ export function OverviewView({
         </div>
 
         {/* Fixed Burn */}
-        <div className="p-4 sm:p-6 border-b xl:border-b-0 xl:border-r border-slate-200 min-w-0">
-          <div className="text-xs font-medium text-slate-500">고정 지출</div>
-          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-mono font-semibold tabular-nums tracking-tight text-slate-900 break-all sm:break-normal">
+        <div className="p-4 sm:p-6 border-b xl:border-b-0 xl:border-r border-[#1f160d]/75 min-w-0">
+          <div className="text-xs font-medium text-[#5c4932]">고정 지출</div>
+          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-mono font-semibold tabular-nums tracking-tight text-[#1f160d] break-all sm:break-normal">
             {formatKRW(metrics.fixed)}
           </div>
-          <div className="mt-1.5 sm:mt-2 text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <div className="mt-1.5 sm:mt-2 text-xs text-[#5c4932] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <span>
               전체의{' '}
-              <span className="font-mono tabular-nums font-medium text-slate-700">
+              <span className="font-mono tabular-nums font-medium text-[#382b1d]">
                 {metrics.fixedRatio}%
               </span>
             </span>
@@ -300,15 +300,15 @@ export function OverviewView({
         </div>
 
         {/* Variable Outflow */}
-        <div className="p-4 sm:p-6 border-r border-slate-200 min-w-0">
-          <div className="text-xs font-medium text-slate-500">변동 지출</div>
-          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-mono font-semibold tabular-nums tracking-tight text-slate-900 break-all sm:break-normal">
+        <div className="p-4 sm:p-6 border-r border-[#1f160d]/75 min-w-0">
+          <div className="text-xs font-medium text-[#5c4932]">변동 지출</div>
+          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-mono font-semibold tabular-nums tracking-tight text-[#1f160d] break-all sm:break-normal">
             {formatKRW(metrics.variable)}
           </div>
-          <div className="mt-1.5 sm:mt-2 text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <div className="mt-1.5 sm:mt-2 text-xs text-[#5c4932] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <span>
               전체의{' '}
-              <span className="font-mono tabular-nums font-medium text-slate-700">
+              <span className="font-mono tabular-nums font-medium text-[#382b1d]">
                 {metrics.variableRatio}%
               </span>
             </span>
@@ -321,44 +321,44 @@ export function OverviewView({
 
         {/* Daily Average */}
         <div className="p-4 sm:p-6 min-w-0">
-          <div className="text-xs font-medium text-slate-500">일평균 지출</div>
-          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-mono font-semibold tabular-nums tracking-tight text-slate-900 break-all sm:break-normal">
+          <div className="text-xs font-medium text-[#5c4932]">일평균 지출</div>
+          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-mono font-semibold tabular-nums tracking-tight text-[#1f160d] break-all sm:break-normal">
             {formatKRW(metrics.dailyAvg)}
           </div>
-          <div className="mt-1.5 sm:mt-2 text-xs text-slate-500">
+          <div className="mt-1.5 sm:mt-2 text-xs text-[#5c4932]">
             {selectedMonth === 'all' ? '지출 발생일 기준' : '경과 일수 기준'}
           </div>
         </div>
       </section>
 
       {/* Daily Outflow Trend Chart */}
-      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6">
+      <section className="bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-4 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2 sm:gap-4 mb-4 sm:mb-5">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-[#1f160d]">
               {selectedMonth === 'all' ? '월별 지출 추이' : '일별 지출 추이'}
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#5c4932] mt-0.5">
               막대를 누르거나 마우스를 올리면 해당 날짜의 금액과 건수가 표시됩니다.
             </p>
           </div>
           <div className="text-right min-h-[20px]">
             {activeBar ? (
-              <div className="text-xs text-slate-700 flex items-center gap-2">
-                <span className="font-medium text-slate-900">{activeBar.fullLabel}</span>
-                <span aria-hidden="true" className="text-slate-300">
+              <div className="text-xs text-[#382b1d] flex items-center gap-2">
+                <span className="font-medium text-[#1f160d]">{activeBar.fullLabel}</span>
+                <span aria-hidden="true" className="text-[#725e43]">
                   ·
                 </span>
-                <span className="font-mono tabular-nums font-semibold text-blue-600">
+                <span className="font-mono tabular-nums font-semibold text-[#7a5009]">
                   {formatKRW(activeBar.total)}
                 </span>
-                <span aria-hidden="true" className="text-slate-300">
+                <span aria-hidden="true" className="text-[#725e43]">
                   ·
                 </span>
-                <span className="font-mono tabular-nums text-slate-500">{activeBar.count}건</span>
+                <span className="font-mono tabular-nums text-[#5c4932]">{activeBar.count}건</span>
               </div>
             ) : (
-              <span className="text-xs font-mono tabular-nums text-slate-400">
+              <span className="text-xs font-mono tabular-nums text-[#5c4932]">
                 최대 {formatCompactKRW(maxBarValue)}
               </span>
             )}
@@ -367,7 +367,7 @@ export function OverviewView({
 
         <div className="w-full overflow-x-auto">
           <div className="min-w-[460px] sm:min-w-[520px]">
-            <div className="h-36 sm:h-44 flex items-end gap-1 sm:gap-1.5 border-b border-slate-200 pb-2">
+            <div className="h-36 sm:h-44 flex items-end gap-1 sm:gap-1.5 border-b border-[#1f160d]/75 pb-2">
               {chartBars.map((bar) => {
                 const heightPct = bar.total > 0 ? Math.max((bar.total / maxBarValue) * 100, 4) : 0;
                 const isHovered = hoveredBarKey === bar.key;
@@ -388,10 +388,10 @@ export function OverviewView({
                     <div
                       className={`w-full rounded-t-xs transition-colors ${
                         bar.total === 0
-                          ? 'bg-slate-100 h-[2px]'
+                          ? 'bg-[#ccb98a] h-[2px]'
                           : isHovered
-                          ? 'bg-blue-600'
-                          : 'bg-slate-800 group-hover:bg-blue-600'
+                          ? 'bg-[#d99f26] border border-[#1f160d]'
+                          : 'bg-[#2d5e34] border border-[#1f160d] group-hover:bg-[#d99f26]'
                       }`}
                       style={bar.total > 0 ? { height: `${heightPct}%` } : undefined}
                     />
@@ -409,7 +409,7 @@ export function OverviewView({
                 return (
                   <div
                     key={bar.key}
-                    className="flex-1 text-center text-xs sm:text-[11px] font-mono tabular-nums text-slate-400"
+                    className="flex-1 text-center text-xs sm:text-[11px] font-mono tabular-nums text-[#5c4932]"
                   >
                     {showLabel ? bar.shortLabel : ''}
                   </div>
@@ -423,18 +423,18 @@ export function OverviewView({
       {/* 2-Column Split: Tag Breakdown + Account Outflows */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
         {/* Tag Breakdown */}
-        <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-col">
+        <section className="bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-4 sm:p-6 flex flex-col">
           <div className="flex items-center justify-between mb-4 sm:mb-5">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">태그별 주요 지출</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h2 className="text-sm font-semibold text-[#1f160d]">태그별 주요 지출</h2>
+              <p className="text-xs text-[#5c4932] mt-0.5">
                 태그를 클릭하면 해당 지출 내역으로 이동합니다
               </p>
             </div>
             <button
               type="button"
               onClick={onNavigateTags}
-              className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#4b3b27] hover:text-[#1f160d] whitespace-nowrap"
             >
               <span>전체 분석</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -458,23 +458,23 @@ export function OverviewView({
                       style={{ backgroundColor: row.color }}
                       aria-hidden="true"
                     />
-                    <span className="text-sm font-medium text-slate-900 group-hover:text-blue-600 transition-colors truncate">
+                    <span className="text-sm font-medium text-[#1f160d] group-hover:text-[#7a5009] transition-colors truncate">
                       {row.name}
                     </span>
-                    <span className="text-xs font-mono tabular-nums text-slate-400 shrink-0">
+                    <span className="text-xs font-mono tabular-nums text-[#5c4932] shrink-0">
                       {row.count}건
                     </span>
                   </div>
                   <div className="flex items-baseline gap-2 shrink-0">
-                    <span className="text-sm font-mono font-semibold tabular-nums text-slate-900">
+                    <span className="text-sm font-mono font-semibold tabular-nums text-[#1f160d]">
                       {formatKRW(row.amount)}
                     </span>
-                    <span className="text-xs font-mono tabular-nums text-slate-400 w-9 text-right">
+                    <span className="text-xs font-mono tabular-nums text-[#5c4932] w-9 text-right">
                       {row.share}%
                     </span>
                   </div>
                 </div>
-                <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div className="w-full h-1.5 bg-[#dfd0a8] rounded-full overflow-hidden">
                   <div
                     className="h-full rounded-full transition-opacity group-hover:opacity-80"
                     style={{
@@ -489,25 +489,25 @@ export function OverviewView({
         </section>
 
         {/* Account Breakdown */}
-        <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-col">
+        <section className="bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-4 sm:p-6 flex flex-col">
           <div className="flex items-center justify-between mb-4 sm:mb-5">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">통장별 출금 현황</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h2 className="text-sm font-semibold text-[#1f160d]">통장별 출금 현황</h2>
+              <p className="text-xs text-[#5c4932] mt-0.5">
                 각 통장별 출금 누적액과 월 지출 한도 소진율
               </p>
             </div>
             <button
               type="button"
               onClick={onNavigateAccounts}
-              className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#4b3b27] hover:text-[#1f160d] whitespace-nowrap"
             >
               <span>통장 관리</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="divide-y divide-slate-100 flex-1">
+          <div className="divide-y divide-[#1f160d]/20 flex-1">
             {accountSummary.map((acc) => {
               const isOver = acc.limitPct !== null && acc.limitPct > 100;
               const isNear = acc.limitPct !== null && acc.limitPct >= 85 && acc.limitPct <= 100;
@@ -526,31 +526,31 @@ export function OverviewView({
                           style={{ backgroundColor: acc.color }}
                           aria-hidden="true"
                         />
-                        <span className="text-sm font-medium text-slate-900 group-hover:text-blue-600 transition-colors truncate">
+                        <span className="text-sm font-medium text-[#1f160d] group-hover:text-[#7a5009] transition-colors truncate">
                           {acc.name}
                         </span>
                       </div>
-                      <div className="mt-0.5 pl-4 text-xs text-slate-500">
+                      <div className="mt-0.5 pl-4 text-xs text-[#5c4932]">
                         {acc.bankName}
                         {acc.lastFour ? ` · ${acc.lastFour}` : ''} · {acc.purpose} · {acc.count}건
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-sm font-mono font-semibold tabular-nums text-slate-900">
+                      <div className="text-sm font-mono font-semibold tabular-nums text-[#1f160d]">
                         {formatKRW(acc.amount)}
                       </div>
                       {acc.monthlyLimit && selectedMonth !== 'all' && (
                         <div className="text-xs font-mono tabular-nums mt-0.5">
                           {isOver ? (
-                            <span className="text-red-600 font-medium">
+                            <span className="text-[#962f12] font-medium">
                               한도 초과 ({acc.limitPct}%)
                             </span>
                           ) : isNear ? (
-                            <span className="text-amber-600 font-medium">
+                            <span className="text-[#7a5009] font-medium">
                               한도 주의 ({acc.limitPct}%)
                             </span>
                           ) : (
-                            <span className="text-slate-400">
+                            <span className="text-[#5c4932]">
                               한도 {formatCompactKRW(acc.monthlyLimit)} ({acc.limitPct}%)
                             </span>
                           )}
@@ -561,15 +561,15 @@ export function OverviewView({
 
                   {acc.monthlyLimit && selectedMonth !== 'all' && acc.limitPct !== null && (
                     <div className="mt-2 pl-4">
-                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="w-full h-1.5 bg-[#dfd0a8] rounded-full overflow-hidden">
                         <div
                           className="h-full rounded-full"
                           style={{
                             width: `${Math.min(acc.limitPct, 100)}%`,
                             backgroundColor: isOver
-                              ? '#DC2626'
+                              ? '#b83c18'
                               : isNear
-                              ? '#D97706'
+                              ? '#d99f26'
                               : acc.color,
                           }}
                         />
@@ -584,13 +584,13 @@ export function OverviewView({
       </div>
 
       {/* Recent Expenses: Mobile Card List + Desktop Table */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900">최근 지출 내역</h2>
+      <section className="bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] overflow-hidden">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#1f160d]/75 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-[#1f160d]">최근 지출 내역</h2>
           <button
             type="button"
             onClick={() => onNavigateLedger()}
-            className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#4b3b27] hover:text-[#1f160d] whitespace-nowrap"
           >
             <span>전체 내역 보기</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -598,7 +598,7 @@ export function OverviewView({
         </div>
 
         {/* Mobile Card List */}
-        <div className="md:hidden divide-y divide-slate-100">
+        <div className="md:hidden divide-y divide-[#1f160d]/20">
           {recentExpenses.map((item) => {
             const acc = accountMap.get(item.accountId);
             const tagText = item.tagIds
@@ -610,17 +610,17 @@ export function OverviewView({
                 key={item.id}
                 type="button"
                 onClick={() => onEditExpense(item)}
-                className="w-full px-4 py-3.5 text-left hover:bg-slate-50 active:bg-slate-50 transition-colors space-y-1"
+                className="w-full px-4 py-3.5 text-left hover:bg-[#e8d9b5] active:bg-[#c2ae7d] transition-colors space-y-1"
               >
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-sm font-medium text-slate-900 truncate">
+                  <span className="text-sm font-medium text-[#1f160d] truncate">
                     {item.description}
                   </span>
-                  <span className="text-sm font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap shrink-0">
+                  <span className="text-sm font-mono font-semibold tabular-nums text-[#1f160d] whitespace-nowrap shrink-0">
                     {formatKRW(item.amount)}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5c4932]">
                   <span className="font-mono tabular-nums">
                     {formatShortDate(item.date)} ({formatWeekday(item.date)})
                   </span>
@@ -629,12 +629,12 @@ export function OverviewView({
                   {tagText && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="text-slate-600">{tagText}</span>
+                      <span className="text-[#4b3b27]">{tagText}</span>
                     </>
                   )}
                 </div>
                 {item.memo && (
-                  <p className="text-xs text-slate-400 truncate">{item.memo}</p>
+                  <p className="text-xs text-[#5c4932] truncate">{item.memo}</p>
                 )}
               </button>
             );
@@ -645,7 +645,7 @@ export function OverviewView({
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+              <tr className="border-b border-[#1f160d]/75 bg-[#dfd0a8] text-xs font-medium text-[#5c4932]">
                 <th className="py-2.5 pl-6 pr-3 whitespace-nowrap">날짜</th>
                 <th className="py-2.5 px-3">지출 내용</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">출금 통장</th>
@@ -653,7 +653,7 @@ export function OverviewView({
                 <th className="py-2.5 pl-3 pr-6 text-right whitespace-nowrap">금액</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
+            <tbody className="divide-y divide-[#1f160d]/20 text-sm">
               {recentExpenses.map((item) => {
                 const acc = accountMap.get(item.accountId);
                 const tagText = item.tagIds
@@ -664,24 +664,24 @@ export function OverviewView({
                   <tr
                     key={item.id}
                     onClick={() => onEditExpense(item)}
-                    className="hover:bg-slate-50 transition-colors cursor-pointer"
+                    className="hover:bg-[#e8d9b5] transition-colors cursor-pointer"
                   >
-                    <td className="py-3 pl-6 pr-3 font-mono text-xs tabular-nums text-slate-500 whitespace-nowrap">
+                    <td className="py-3 pl-6 pr-3 font-mono text-xs tabular-nums text-[#5c4932] whitespace-nowrap">
                       {formatShortDate(item.date)} ({formatWeekday(item.date)})
                     </td>
                     <td className="py-3 px-3">
-                      <div className="font-medium text-slate-900">{item.description}</div>
+                      <div className="font-medium text-[#1f160d]">{item.description}</div>
                       {item.memo && (
-                        <div className="text-xs text-slate-500 truncate max-w-xs">{item.memo}</div>
+                        <div className="text-xs text-[#5c4932] truncate max-w-xs">{item.memo}</div>
                       )}
                     </td>
-                    <td className="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">
+                    <td className="py-3 px-3 text-xs text-[#4b3b27] whitespace-nowrap">
                       {acc ? acc.name : '미지정'}
                     </td>
-                    <td className="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">
+                    <td className="py-3 px-3 text-xs text-[#5c4932] whitespace-nowrap">
                       {tagText || '미지정'}
                     </td>
-                    <td className="py-3 pl-3 pr-6 text-right font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap">
+                    <td className="py-3 pl-3 pr-6 text-right font-mono font-semibold tabular-nums text-[#1f160d] whitespace-nowrap">
                       {formatKRW(item.amount)}
                     </td>
                   </tr>

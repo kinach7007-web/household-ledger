@@ -100,19 +100,19 @@ export function AccountsView({
   return (
     <div className="space-y-6">
       {/* Header Summary Strip */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+      <div className="bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div>
-          <div className="text-xs font-medium text-slate-500">
+          <div className="text-xs font-medium text-[#5c4932]">
             등록 통장 {accounts.length}개 · {formatMonthLabel(selectedMonth)} 누적 출금
           </div>
-          <div className="mt-1 text-xl sm:text-2xl font-mono font-semibold tabular-nums text-slate-900">
+          <div className="mt-1 text-xl sm:text-2xl font-mono font-semibold tabular-nums text-[#1f160d]">
             {formatKRW(grandTotal)}
           </div>
         </div>
         <button
           type="button"
           onClick={onOpenNewAccount}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] rounded-lg transition-colors whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           <span>새 통장 추가</span>
@@ -121,15 +121,15 @@ export function AccountsView({
 
       {/* Empty State */}
       {accounts.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center">
-          <h3 className="text-base font-semibold text-slate-900">등록된 통장이 없습니다</h3>
-          <p className="mt-2 text-sm text-slate-500">
+        <div className="bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-12 text-center">
+          <h3 className="text-base font-semibold text-[#1f160d]">등록된 통장이 없습니다</h3>
+          <p className="mt-2 text-sm text-[#5c4932]">
             사업자 통장, 법인카드 결제 계좌, 개인 생활비 통장을 추가해 출금 흐름을 분리해 관리하세요.
           </p>
           <button
             type="button"
             onClick={onOpenNewAccount}
-            className="mt-5 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg"
+            className="mt-5 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] rounded-lg"
           >
             <Plus className="w-4 h-4" />
             <span>첫 통장 등록하기</span>
@@ -147,7 +147,7 @@ export function AccountsView({
               return (
                 <article
                   key={account.id}
-                  className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col"
+                  className="bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] overflow-hidden flex flex-col"
                 >
                   {/* Restrained 3px top color bar identifying the passbook */}
                   <div className="h-1 w-full" style={{ backgroundColor: account.color }} />
@@ -156,10 +156,10 @@ export function AccountsView({
                     {/* Top Row: Name + Actions */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="text-base font-semibold text-slate-900 truncate">
+                        <h3 className="text-base font-semibold text-[#1f160d] truncate">
                           {account.name}
                         </h3>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-[#5c4932]">
                           {account.bankName}
                           {account.lastFour ? ` · 끝자리 ${account.lastFour}` : ''} · {account.purpose}
                         </p>
@@ -170,7 +170,7 @@ export function AccountsView({
                           type="button"
                           onClick={() => onEditAccount(account)}
                           aria-label={`${account.name} 수정`}
-                          className="p-1.5 text-slate-400 hover:text-slate-900 rounded-md transition-colors"
+                          className="p-1.5 text-[#5c4932] hover:text-[#1f160d] rounded-md transition-colors"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
@@ -178,7 +178,7 @@ export function AccountsView({
                           type="button"
                           onClick={() => setConfirmDeleteId(isConfirming ? null : account.id)}
                           aria-label={`${account.name} 삭제`}
-                          className="p-1.5 text-slate-400 hover:text-red-600 rounded-md transition-colors"
+                          className="p-1.5 text-[#5c4932] hover:text-[#7a240c] rounded-md transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -187,7 +187,7 @@ export function AccountsView({
 
                     {/* Inline Delete Warning */}
                     {isConfirming && (
-                      <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 space-y-2">
+                      <div className="p-3 bg-[#e2bfb1] border border-[#b83c18] rounded-lg text-xs text-[#7a240c] space-y-2">
                         <p>
                           이 통장을 삭제하면 연결된 지출 내역{' '}
                           <span className="font-mono font-semibold">{totalLinkedCount}건</span>도 함께
@@ -197,7 +197,7 @@ export function AccountsView({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="px-2.5 py-1 text-slate-700 hover:text-slate-900 font-medium"
+                            className="px-2.5 py-1 text-[#382b1d] hover:text-[#1f160d] font-medium"
                           >
                             취소
                           </button>
@@ -207,7 +207,7 @@ export function AccountsView({
                               onDeleteAccount(account.id);
                               setConfirmDeleteId(null);
                             }}
-                            className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white font-medium rounded-md"
+                            className="px-3 py-1 bg-[#b83c18] hover:bg-[#993012] text-[#f7edd6] font-medium rounded-md"
                           >
                             통장 삭제
                           </button>
@@ -218,15 +218,15 @@ export function AccountsView({
                     {/* Outflow Figure & Metadata */}
                     <div>
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-xl sm:text-2xl font-mono font-semibold tabular-nums text-slate-900">
+                        <span className="text-xl sm:text-2xl font-mono font-semibold tabular-nums text-[#1f160d]">
                           {formatKRW(amount)}
                         </span>
-                        <span className="text-xs font-mono tabular-nums text-slate-500">
+                        <span className="text-xs font-mono tabular-nums text-[#5c4932]">
                           전체 지출의 {share}%
                         </span>
                       </div>
 
-                      <div className="mt-2 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <div className="mt-2 text-xs text-[#5c4932] flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="font-mono tabular-nums">{count}건 출금</span>
                         <span aria-hidden="true">·</span>
                         <span>고정비 {formatCompactKRW(fixedAmount)}</span>
@@ -242,31 +242,31 @@ export function AccountsView({
                       {account.monthlyLimit && selectedMonth !== 'all' && limitPct !== null && (
                         <div className="mt-4">
                           <div className="flex items-center justify-between text-xs mb-1.5">
-                            <span className="text-slate-500">
+                            <span className="text-[#5c4932]">
                               월 지출 한도 {formatKRW(account.monthlyLimit)}
                             </span>
                             <span
                               className={`font-mono tabular-nums font-medium ${
                                 isOver
-                                  ? 'text-red-600'
+                                  ? 'text-[#962f12]'
                                   : isNear
-                                  ? 'text-amber-600'
-                                  : 'text-slate-700'
+                                  ? 'text-[#7a5009]'
+                                  : 'text-[#382b1d]'
                               }`}
                             >
                               {isOver ? '한도 초과 · ' : isNear ? '한도 주의 · ' : ''}
                               {limitPct}%
                             </span>
                           </div>
-                          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div className="w-full h-1.5 bg-[#dfd0a8] rounded-full overflow-hidden">
                             <div
                               className="h-full rounded-full"
                               style={{
                                 width: `${Math.min(limitPct, 100)}%`,
                                 backgroundColor: isOver
-                                  ? '#DC2626'
+                                  ? '#b83c18'
                                   : isNear
-                                  ? '#D97706'
+                                  ? '#d99f26'
                                   : account.color,
                               }}
                             />
@@ -276,11 +276,11 @@ export function AccountsView({
                     </div>
 
                     {/* Card Footer Actions */}
-                    <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <div className="pt-4 border-t border-[#1f160d]/25 flex items-center justify-between gap-3">
                       <button
                         type="button"
                         onClick={() => onLogExpenseForAccount(account.id)}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7a5009] hover:text-[#633f06] whitespace-nowrap"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>이 통장에서 지출 기록</span>
@@ -289,7 +289,7 @@ export function AccountsView({
                       <button
                         type="button"
                         onClick={() => onViewAccountLedger(account.id)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#4b3b27] hover:text-[#1f160d] whitespace-nowrap"
                       >
                         <span>출금 내역</span>
                         <ArrowRight className="w-3.5 h-3.5" />

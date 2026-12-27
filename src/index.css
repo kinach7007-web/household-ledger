@@ -8,8 +8,78 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    color: #0f172a;
-    background-color: #f8fafc;
+    color: #1f160d;
+    background-color: #2c5032;
+    color-scheme: light;
+  }
+
+  body {
+    position: relative;
+    min-height: 100vh;
+    background-color: transparent;
+  }
+
+  /* Deep Vintage Screen-Print Poster canvas:
+     deep olive base + bold diagonal tri-color ribbons (green · mustard gold · burnt rust red) + subtle kraft grain */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: #284a2f;
+    background-image:
+      /* Subtle kraft paper halftone dot texture */
+      radial-gradient(rgba(31, 22, 13, 0.14) 1px, transparent 1px),
+      /* Warm vintage vignette around edges like aged screenprint */
+      radial-gradient(ellipse 95% 85% at 50% 42%, transparent 52%, rgba(24, 17, 10, 0.34) 100%),
+      /* Top-right diagonal vintage Reggae tri-color ribbon */
+      linear-gradient(
+        135deg,
+        transparent 0%,
+        transparent 73%,
+        #1f160d 73%,
+        #1f160d 73.6%,
+        #2d5e34 73.6%,
+        #2d5e34 80.2%,
+        #1f160d 80.2%,
+        #1f160d 80.7%,
+        #d99f26 80.7%,
+        #d99f26 87.3%,
+        #1f160d 87.3%,
+        #1f160d 87.8%,
+        #b83c18 87.8%,
+        #b83c18 94.5%,
+        #1f160d 94.5%,
+        #1f160d 95.1%,
+        transparent 95.1%
+      ),
+      /* Bottom-left diagonal vintage Reggae tri-color ribbon */
+      linear-gradient(
+        135deg,
+        #b83c18 0%,
+        #b83c18 5%,
+        #1f160d 5%,
+        #1f160d 5.5%,
+        #d99f26 5.5%,
+        #d99f26 11.2%,
+        #1f160d 11.2%,
+        #1f160d 11.7%,
+        #2d5e34 11.7%,
+        #2d5e34 17.4%,
+        #1f160d 17.4%,
+        #1f160d 18%,
+        transparent 18%
+      ),
+      /* Soft diagonal weathered olive wash */
+      linear-gradient(
+        135deg,
+        #234229 0%,
+        #355c38 48%,
+        #284a2f 100%
+      );
+    background-size: 16px 16px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
   }
 
   button,
@@ -22,9 +92,23 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid #1f160d;
     outline-offset: 2px;
+    box-shadow: 0 0 0 4px #d99f26;
   }
+}
+
+.reggae-stripe {
+  background: linear-gradient(
+    90deg,
+    #2d5e34 0%,
+    #2d5e34 33.33%,
+    #d99f26 33.33%,
+    #d99f26 66.66%,
+    #b83c18 66.66%,
+    #b83c18 100%
+  );
+  border-bottom: 2px solid #1f160d;
 }
 
 .tabular-nums {

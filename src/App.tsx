@@ -209,8 +209,10 @@ export default function App() {
   // Auth loading state
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="text-sm text-slate-500">로그인 상태를 확인하는 중...</div>
+      <div className="min-h-screen bg-transparent flex items-center justify-center p-6">
+        <div className="px-5 py-3 text-sm font-semibold text-[#f0dfc0] bg-[#1f160d] border-2 border-[#d99f26] rounded-lg shadow-[4px_4px_0_0_#b83c18]">
+          로그인 상태를 확인하는 중...
+        </div>
       </div>
     );
   }
@@ -223,21 +225,21 @@ export default function App() {
   // Suspended user gate (database access is also blocked by firestore.rules)
   if (isSuspended) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-8 text-center space-y-5">
-          <div className="w-11 h-11 rounded-lg bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+      <div className="min-h-screen bg-[#f5ecd4] flex flex-col items-center justify-center p-4">
+        <div className="w-full max-w-md bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-8 text-center space-y-5">
+          <div className="w-11 h-11 rounded-lg bg-[#e2bfb1] text-[#962f12] flex items-center justify-center mx-auto">
             <Ban className="w-5 h-5" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="text-lg font-bold tracking-tight text-slate-900">
+            <h1 className="text-lg font-bold tracking-tight text-[#1f160d]">
               계정 이용이 정지되었습니다
             </h1>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              <strong className="font-mono text-slate-900">{user.email}</strong> 계정은 관리자에
+            <p className="text-xs text-[#4b3b27] leading-relaxed">
+              <strong className="font-mono text-[#1f160d]">{user.email}</strong> 계정은 관리자에
               의해 일시 정지된 상태입니다. 기존 저장 데이터는 삭제되지 않고 그대로 보관됩니다.
             </p>
             {suspendedReason && (
-              <div className="mt-3 px-3.5 py-2.5 text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg text-left">
+              <div className="mt-3 px-3.5 py-2.5 text-xs text-[#7a240c] bg-[#e2bfb1] border border-[#b83c18] rounded-lg text-left">
                 <strong>정지 사유:</strong> {suspendedReason}
               </div>
             )}
@@ -245,7 +247,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => void logout()}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] rounded-lg transition-colors"
           >
             <LogOut className="w-4 h-4" />
             <span>로그아웃</span>
@@ -464,7 +466,7 @@ export default function App() {
   const userEmail = profile?.email ?? user.email ?? '';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex">
+    <div className="min-h-screen bg-transparent text-[#1f160d] flex">
       {/* Sidebar */}
       <Sidebar
         activeTab={effectiveTab}
@@ -497,41 +499,42 @@ export default function App() {
       {/* Main Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar Contract: Breadcrumb on left, 1 primary CTA on right */}
-        <header className="h-12 sm:h-16 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-3.5 sm:px-8 flex items-center justify-between gap-3 sticky top-0 z-30">
+        <header className="h-12 sm:h-16 bg-[#e7d8b4] border-b-2 border-[#1f160d] px-3.5 sm:px-8 flex items-center justify-between gap-3 sticky top-0 z-30">
+          <div className="h-[6px] w-full reggae-stripe absolute inset-x-0 top-0 pointer-events-none" aria-hidden="true" />
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="메뉴 열기"
-              className="lg:hidden min-w-[40px] min-h-[40px] -ml-2 flex items-center justify-center text-slate-600 hover:text-slate-900 rounded-lg"
+              className="lg:hidden min-w-[40px] min-h-[40px] -ml-2 flex items-center justify-center text-[#4b3b27] hover:text-[#1f160d] rounded-lg"
             >
               <Menu className="w-5 h-5" />
             </button>
 
             <nav aria-label="현재 위치" className="flex items-center gap-2 text-sm min-w-0">
-              <span className="text-slate-400 hidden sm:inline whitespace-nowrap">지출장부</span>
-              <span aria-hidden="true" className="text-slate-300 hidden sm:inline">
+              <span className="text-[#5c4932] hidden sm:inline whitespace-nowrap">지출장부</span>
+              <span aria-hidden="true" className="text-[#725e43] hidden sm:inline">
                 /
               </span>
-              <span className="font-semibold text-slate-900 whitespace-nowrap">
+              <span className="font-semibold text-[#1f160d] whitespace-nowrap">
                 {TAB_LABELS[effectiveTab]}
               </span>
               {activeAccountLabel && (
                 <>
-                  <span aria-hidden="true" className="text-slate-300">
+                  <span aria-hidden="true" className="text-[#725e43]">
                     /
                   </span>
-                  <span className="text-slate-600 truncate max-w-[140px]">
+                  <span className="text-[#4b3b27] truncate max-w-[140px]">
                     {activeAccountLabel}
                   </span>
                 </>
               )}
               {activeTagLabel && (
                 <>
-                  <span aria-hidden="true" className="text-slate-300">
+                  <span aria-hidden="true" className="text-[#725e43]">
                     /
                   </span>
-                  <span className="text-slate-600 truncate max-w-[120px]">{activeTagLabel}</span>
+                  <span className="text-[#4b3b27] truncate max-w-[120px]">{activeTagLabel}</span>
                 </>
               )}
             </nav>
@@ -544,7 +547,7 @@ export default function App() {
               effectiveTab === 'account' || effectiveTab === 'admin'
                 ? 'inline-flex'
                 : 'hidden lg:inline-flex'
-            } items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0`}
+            } items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] border-2 border-[#1f160d] shadow-[3px_3px_0_0_#1f160d] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none rounded-lg transition-all whitespace-nowrap shrink-0`}
           >
             <Plus className="w-4 h-4" />
             <span>지출 기록</span>
@@ -555,18 +558,18 @@ export default function App() {
         <main className="flex-1 w-full max-w-[1240px] mx-auto px-3.5 sm:px-8 pt-3 sm:py-6 pb-32 lg:pb-6 space-y-3.5 sm:space-y-6">
           {/* Legacy Browser Data Migration Banner */}
           {store.legacyBackup && effectiveTab !== 'account' && effectiveTab !== 'admin' && (
-            <div className="bg-white border border-blue-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-4 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-start gap-3 min-w-0">
-                <UploadCloud className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                <UploadCloud className="w-5 h-5 text-[#7a5009] shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-slate-900">
+                  <div className="text-sm font-semibold text-[#1f160d]">
                     이전 브라우저에 저장된 내역이 있습니다
                   </div>
-                  <div className="text-xs text-slate-600 mt-0.5">
+                  <div className="text-xs text-[#4b3b27] mt-0.5">
                     통장 {store.legacyBackup.accounts.length}개 · 태그{' '}
                     {store.legacyBackup.tags.length}개 · 지출{' '}
                     {store.legacyBackup.expenses.length}건 (총{' '}
-                    <span className="font-mono font-semibold text-slate-900">
+                    <span className="font-mono font-semibold text-[#1f160d]">
                       {formatKRW(legacyTotal)}
                     </span>
                     )
@@ -578,7 +581,7 @@ export default function App() {
                   type="button"
                   onClick={store.dismissLegacyBackup}
                   disabled={importingLegacy}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-medium text-[#5c4932] hover:text-[#1f160d] whitespace-nowrap"
                 >
                   닫기
                 </button>
@@ -586,7 +589,7 @@ export default function App() {
                   type="button"
                   disabled={importingLegacy}
                   onClick={() => void handleImportLegacy()}
-                  className="px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
+                  className="px-3.5 py-2 text-xs font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
                 >
                   {importingLegacy ? '가져오는 중...' : '내 계정으로 가져오기'}
                 </button>
@@ -599,14 +602,14 @@ export default function App() {
             reminderStatus.shouldShowBanner &&
             effectiveTab !== 'account' &&
             effectiveTab !== 'admin' && (
-              <div className="bg-white border border-slate-300 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="bg-[#f0e5c8] border border-[#1f160d] rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-start gap-3 min-w-0">
-                  <Bell className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                  <Bell className="w-5 h-5 text-[#7a5009] shrink-0 mt-0.5" />
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-slate-900">
+                    <div className="text-sm font-semibold text-[#1f160d]">
                       지출장부를 작성할 시간입니다
                     </div>
-                    <div className="text-xs text-slate-600 mt-0.5">{reminderStatus.headline}</div>
+                    <div className="text-xs text-[#4b3b27] mt-0.5">{reminderStatus.headline}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -617,14 +620,14 @@ export default function App() {
                         showToast('알림 닫기 저장에 실패했습니다.')
                       );
                     }}
-                    className="px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 whitespace-nowrap"
+                    className="px-3 py-1.5 text-xs font-medium text-[#5c4932] hover:text-[#1f160d] whitespace-nowrap"
                   >
                     오늘 닫기
                   </button>
                   <button
                     type="button"
                     onClick={() => openNewExpenseModal()}
-                    className="px-3.5 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap"
+                    className="px-3.5 py-2 text-xs font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] rounded-lg transition-colors whitespace-nowrap"
                   >
                     지금 지출 기록
                   </button>
@@ -639,10 +642,10 @@ export default function App() {
             }`}
           >
             <div className="hidden sm:block">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-2xl font-bold tracking-tight text-[#d99f26] drop-shadow-[2px_2px_0_#1f160d]">
                 {TAB_LABELS[effectiveTab]}
               </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs font-medium text-[#f0dfc0] drop-shadow-[1px_1px_0_#1f160d] mt-0.5">
                 {effectiveTab === 'overview' &&
                   '수입 항목 없이 오직 출금 흐름과 고정·변동 지출 통제에 집중합니다.'}
                 {effectiveTab === 'ledger' &&
@@ -661,23 +664,23 @@ export default function App() {
             {/* Period Selector Controls (hidden on account/admin tabs) */}
             {effectiveTab !== 'account' && effectiveTab !== 'admin' && (
               <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto shrink-0">
-                <div className="inline-flex items-center flex-1 sm:flex-initial justify-between bg-white border border-slate-200 rounded-lg p-0.5">
+                <div className="inline-flex items-center flex-1 sm:flex-initial justify-between bg-[#f0e5c8] border-2 border-[#1f160d] shadow-[3px_3px_0_0_#1f160d] rounded-lg p-0.5">
                   <button
                     type="button"
                     onClick={() => handleStepMonth(-1)}
                     aria-label="이전 달"
-                    className="p-2 sm:p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-50 rounded-md transition-colors"
+                    className="p-2 sm:p-1.5 text-[#382b1d] hover:text-[#1f160d] hover:bg-[#e7d8b4] rounded-md transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <span className="px-2 sm:px-3 text-sm font-mono font-medium tabular-nums text-slate-900 min-w-[104px] sm:min-w-[108px] text-center whitespace-nowrap">
+                  <span className="px-2 sm:px-3 text-sm font-mono font-semibold tabular-nums text-[#1f160d] min-w-[104px] sm:min-w-[108px] text-center whitespace-nowrap">
                     {formatMonthLabel(selectedMonth)}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleStepMonth(1)}
                     aria-label="다음 달"
-                    className="p-2 sm:p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-50 rounded-md transition-colors"
+                    className="p-2 sm:p-1.5 text-[#382b1d] hover:text-[#1f160d] hover:bg-[#e7d8b4] rounded-md transition-colors"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -686,10 +689,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleToggleAllPeriod}
-                  className={`px-3.5 py-2.5 sm:py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-3.5 py-2.5 sm:py-2 text-xs font-semibold rounded-lg border-2 border-[#1f160d] shadow-[3px_3px_0_0_#1f160d] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all whitespace-nowrap shrink-0 ${
                     selectedMonth === 'all'
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'
+                      ? 'bg-[#d99f26] text-[#1f160d]'
+                      : 'bg-[#f0e5c8] text-[#382b1d] hover:bg-[#e7d8b4]'
                   }`}
                 >
                   {selectedMonth === 'all' ? '월별 보기' : '전체 기간'}
@@ -701,8 +704,8 @@ export default function App() {
           {/* Initial Cloud Load Skeleton */}
           {store.loading && effectiveTab !== 'account' && effectiveTab !== 'admin' ? (
             <div className="space-y-4 animate-pulse">
-              <div className="h-28 bg-white border border-slate-200 rounded-xl" />
-              <div className="h-64 bg-white border border-slate-200 rounded-xl" />
+              <div className="h-28 bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d]" />
+              <div className="h-64 bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d]" />
             </div>
           ) : (
             <>
@@ -875,17 +878,17 @@ export default function App() {
       {/* Bulk Action Confirmation Dialog */}
       {confirmAction && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/40"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#1f160d]/55"
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl w-full max-w-sm p-5 sm:p-6 pb-safe shadow-lg space-y-4">
-            <h2 className="text-base font-semibold text-slate-900">
+          <div className="bg-[#f0e5c8] border border-[#1f160d]/75 rounded-t-2xl sm:rounded-xl w-full max-w-sm p-5 sm:p-6 pb-safe shadow-lg space-y-4">
+            <h2 className="text-base font-semibold text-[#1f160d]">
               {confirmAction === 'clear'
                 ? '모든 지출 내역을 비울까요?'
                 : '기본 샘플 데이터로 불러올까요?'}
             </h2>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-[#4b3b27] leading-relaxed">
               {confirmAction === 'clear'
                 ? '등록해 둔 통장과 태그는 그대로 유지되며, 내 계정의 지출 내역만 모두 삭제됩니다.'
                 : '현재 내 계정의 통장, 태그, 지출 내역이 초기 사업자 샘플 데이터로 대체됩니다.'}
@@ -894,7 +897,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setConfirmAction(null)}
-                className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg"
+                className="px-3.5 py-2 text-xs font-medium text-[#4b3b27] hover:text-[#1f160d] rounded-lg"
               >
                 취소
               </button>
@@ -915,10 +918,10 @@ export default function App() {
                       .catch(() => showToast('샘플 데이터 불러오기에 실패했습니다.'));
                   }
                 }}
-                className={`px-4 py-2 text-xs font-medium text-white rounded-lg ${
+                className={`px-4 py-2 text-xs font-medium text-[#f7edd6] rounded-lg ${
                   confirmAction === 'clear'
-                    ? 'bg-red-600 hover:bg-red-700'
-                    : 'bg-slate-900 hover:bg-slate-800'
+                    ? 'bg-[#b83c18] hover:bg-[#993012]'
+                    : 'bg-[#2d5e34] hover:bg-[#234a28]'
                 }`}
               >
                 {confirmAction === 'clear' ? '내역 비우기' : '샘플 불러오기'}
@@ -934,15 +937,15 @@ export default function App() {
           <button
             type="button"
             onClick={handleTriggerQuickPhoto}
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2.5 text-xs font-semibold text-slate-900 bg-white border border-slate-200 rounded-full shadow-md active:scale-[0.98] transition-transform whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2.5 text-xs font-semibold text-[#1f160d] bg-[#d99f26] hover:bg-[#c28d1e] border-2 border-[#1f160d] rounded-full shadow-[3px_3px_0_0_#1f160d] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all whitespace-nowrap"
           >
-            <Camera className="w-4 h-4 text-blue-600 shrink-0" />
+            <Camera className="w-4 h-4 text-[#1f160d] shrink-0" />
             <span>사진 입력</span>
           </button>
           <button
             type="button"
             onClick={() => openNewExpenseModal()}
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-full shadow-md active:scale-[0.98] transition-transform whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-semibold text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] border-2 border-[#1f160d] rounded-full shadow-[3px_3px_0_0_#1f160d] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all whitespace-nowrap"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span>기록</span>
@@ -953,8 +956,9 @@ export default function App() {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="모바일 하단 메뉴"
-        className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 pb-safe"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-[#e7d8b4] border-t-2 border-[#1f160d] pb-safe"
       >
+        <div className="h-[6px] w-full reggae-stripe absolute inset-x-0 top-0 pointer-events-none" aria-hidden="true" />
         <div className="grid grid-cols-5 h-14">
           {MOBILE_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -966,7 +970,7 @@ export default function App() {
                 onClick={() => setActiveTab(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={`flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                  isActive ? 'text-blue-600' : 'text-slate-500 hover:text-slate-900'
+                  isActive ? 'text-[#7a5009]' : 'text-[#5c4932] hover:text-[#1f160d]'
                 }`}
               >
                 <Icon className="w-5 h-5" />
@@ -984,7 +988,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[calc(7.5rem+env(safe-area-inset-bottom))] lg:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 rounded-lg shadow-md text-center sm:text-left"
+          className="fixed bottom-[calc(7.5rem+env(safe-area-inset-bottom))] lg:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 px-4 py-2.5 text-xs font-medium text-[#f0e5c8] bg-[#1f160d] border-2 border-[#d99f26] rounded-lg shadow-[3px_3px_0_0_#b83c18] text-center sm:text-left"
         >
           {toastMessage}
         </div>

@@ -83,32 +83,33 @@ export function AuthScreen() {
     };
 
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-8 space-y-6">
+      <div className="min-h-screen bg-transparent flex flex-col items-center justify-center p-4">
+        <div className="relative overflow-hidden w-full max-w-md bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-8 space-y-6">
+          <div className="h-[6px] w-full reggae-stripe absolute inset-x-0 top-0 pointer-events-none" aria-hidden="true" />
           <div className="space-y-2 text-center">
-            <div className="w-11 h-11 rounded-lg bg-slate-100 text-slate-900 flex items-center justify-center mx-auto">
+            <div className="w-11 h-11 rounded-lg bg-[#dfd0a8] text-[#1f160d] flex items-center justify-center mx-auto">
               <MailCheck className="w-5 h-5" />
             </div>
-            <h1 className="text-lg font-bold tracking-tight text-slate-900">
+            <h1 className="text-lg font-bold tracking-tight text-[#1f160d]">
               이메일 인증이 필요합니다
             </h1>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-[#4b3b27] leading-relaxed">
               금액 데이터 보호를 위해 인증된 이메일 계정만 장부를 사용할 수 있습니다.
               <br />
-              <strong className="font-mono text-slate-900">{user.email}</strong> 로 보낸
+              <strong className="font-mono text-[#1f160d]">{user.email}</strong> 로 보낸
               인증 링크를 눌러 주세요.
             </p>
           </div>
 
           {errorMsg && (
-            <div className="px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
+            <div className="px-3.5 py-2.5 text-xs font-medium text-[#7a240c] bg-[#e2bfb1] border border-[#b83c18] rounded-lg flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span className="leading-relaxed">{errorMsg}</span>
             </div>
           )}
 
           {noticeMsg && (
-            <div className="px-3.5 py-2.5 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg flex items-start gap-2">
+            <div className="px-3.5 py-2.5 text-xs font-medium text-[#18381d] bg-[#c8d8bd] border border-[#2d5e34] rounded-lg flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               <span className="leading-relaxed">{noticeMsg}</span>
             </div>
@@ -119,7 +120,7 @@ export function AuthScreen() {
               type="button"
               disabled={submitting}
               onClick={handleCheckVerified}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] disabled:opacity-50 rounded-lg transition-colors"
             >
               <RefreshCw className={`w-4 h-4 ${submitting ? 'animate-spin' : ''}`} />
               <span>인증 완료 확인하기</span>
@@ -129,7 +130,7 @@ export function AuthScreen() {
               type="button"
               disabled={submitting || resendCooldown > 0}
               onClick={handleResend}
-              className="w-full px-4 py-2.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 disabled:opacity-50 rounded-lg transition-colors"
+              className="w-full px-4 py-2.5 text-xs font-medium text-[#382b1d] bg-[#f5ecd4] hover:bg-[#d6c598] border border-[#1f160d]/75 disabled:opacity-50 rounded-lg transition-colors"
             >
               {resendCooldown > 0
                 ? `인증 메일 재발송 (${resendCooldown}초 후 가능)`
@@ -137,12 +138,12 @@ export function AuthScreen() {
             </button>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <div className="pt-4 border-t border-[#1f160d]/25 flex items-center justify-between text-xs text-[#5c4932]">
             <span>메일이 안 보이면 스팸함을 확인해 주세요.</span>
             <button
               type="button"
               onClick={() => void logout()}
-              className="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900 font-medium whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-[#382b1d] hover:text-[#1f160d] font-medium whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>로그아웃</span>
@@ -213,23 +214,26 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-transparent flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         {/* Wordmark */}
         <div className="text-center space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">지출장부</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-3xl font-bold tracking-tight text-[#d99f26] drop-shadow-[3px_3px_0_#1f160d]">
+            지출장부
+          </h1>
+          <p className="text-sm font-medium text-[#f0dfc0] drop-shadow-[1px_1px_0_#1f160d]">
             수입이 불규칙한 사업자를 위한 지출 전용 가계부
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-5">
+        <div className="relative overflow-hidden bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-6 sm:p-8 space-y-5">
+          <div className="h-[6px] w-full reggae-stripe absolute inset-x-0 top-0 pointer-events-none" aria-hidden="true" />
           {/* Segmented Tabs */}
           {mode !== 'reset' ? (
             <div
               role="tablist"
               aria-label="계정 메뉴"
-              className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg"
+              className="grid grid-cols-2 gap-1 p-1 bg-[#dfd0a8] rounded-lg"
             >
               <button
                 type="button"
@@ -238,8 +242,8 @@ export function AuthScreen() {
                 onClick={() => switchMode('login')}
                 className={`py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   mode === 'login'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#d99f26] text-[#1f160d] font-semibold border border-[#1f160d] shadow-[1px_1px_0_0_#1f160d]'
+                    : 'text-[#4b3b27] hover:text-[#1f160d]'
                 }`}
               >
                 로그인
@@ -251,8 +255,8 @@ export function AuthScreen() {
                 onClick={() => switchMode('signup')}
                 className={`py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   mode === 'signup'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#d99f26] text-[#1f160d] font-semibold border border-[#1f160d] shadow-[1px_1px_0_0_#1f160d]'
+                    : 'text-[#4b3b27] hover:text-[#1f160d]'
                 }`}
               >
                 회원가입
@@ -260,22 +264,22 @@ export function AuthScreen() {
             </div>
           ) : (
             <div className="space-y-1">
-              <h2 className="text-base font-semibold text-slate-900">비밀번호 재설정</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-base font-semibold text-[#1f160d]">비밀번호 재설정</h2>
+              <p className="text-xs text-[#5c4932]">
                 가입하신 이메일을 입력하시면 비밀번호 재설정 링크를 보내드립니다.
               </p>
             </div>
           )}
 
           {errorMsg && (
-            <div className="px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
+            <div className="px-3.5 py-2.5 text-xs font-medium text-[#7a240c] bg-[#e2bfb1] border border-[#b83c18] rounded-lg flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span className="leading-relaxed">{errorMsg}</span>
             </div>
           )}
 
           {noticeMsg && (
-            <div className="px-3.5 py-2.5 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg flex items-start gap-2">
+            <div className="px-3.5 py-2.5 text-xs font-medium text-[#18381d] bg-[#c8d8bd] border border-[#2d5e34] rounded-lg flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               <span className="leading-relaxed">{noticeMsg}</span>
             </div>
@@ -286,7 +290,7 @@ export function AuthScreen() {
               <div>
                 <label
                   htmlFor="auth-name"
-                  className="block text-xs font-medium text-slate-700 mb-1.5"
+                  className="block text-xs font-medium text-[#382b1d] mb-1.5"
                 >
                   이름 (닉네임)
                 </label>
@@ -299,7 +303,7 @@ export function AuthScreen() {
                   placeholder="예: 홍길동"
                   maxLength={40}
                   required
-                  className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
                 />
               </div>
             )}
@@ -307,7 +311,7 @@ export function AuthScreen() {
             <div>
               <label
                 htmlFor="auth-email"
-                className="block text-xs font-medium text-slate-700 mb-1.5"
+                className="block text-xs font-medium text-[#382b1d] mb-1.5"
               >
                 이메일
               </label>
@@ -320,7 +324,7 @@ export function AuthScreen() {
                 placeholder="name@example.com"
                 maxLength={120}
                 required
-                className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:outline-none"
+                className="w-full px-3.5 py-2.5 text-sm text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
               />
             </div>
 
@@ -328,7 +332,7 @@ export function AuthScreen() {
               <div>
                 <label
                   htmlFor="auth-password"
-                  className="block text-xs font-medium text-slate-700 mb-1.5"
+                  className="block text-xs font-medium text-[#382b1d] mb-1.5"
                 >
                   비밀번호
                 </label>
@@ -341,7 +345,7 @@ export function AuthScreen() {
                   placeholder="6자 이상 입력"
                   minLength={6}
                   required
-                  className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
                 />
               </div>
             )}
@@ -350,7 +354,7 @@ export function AuthScreen() {
               <div>
                 <label
                   htmlFor="auth-password-confirm"
-                  className="block text-xs font-medium text-slate-700 mb-1.5"
+                  className="block text-xs font-medium text-[#382b1d] mb-1.5"
                 >
                   비밀번호 확인
                 </label>
@@ -363,7 +367,7 @@ export function AuthScreen() {
                   placeholder="비밀번호를 다시 입력"
                   minLength={6}
                   required
-                  className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
                 />
               </div>
             )}
@@ -371,7 +375,7 @@ export function AuthScreen() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 px-4 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg transition-colors"
+              className="w-full py-2.5 px-4 text-sm font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] disabled:opacity-50 rounded-lg transition-colors"
             >
               {submitting
                 ? '처리 중...'
@@ -383,18 +387,18 @@ export function AuthScreen() {
             </button>
           </form>
 
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-center text-xs">
+          <div className="pt-3 border-t border-[#1f160d]/25 flex items-center justify-center text-xs">
             {mode === 'login' && (
               <button
                 type="button"
                 onClick={() => switchMode('reset')}
-                className="text-slate-500 hover:text-slate-900 underline-offset-4 hover:underline"
+                className="text-[#5c4932] hover:text-[#1f160d] underline-offset-4 hover:underline"
               >
                 비밀번호를 잊으셨나요?
               </button>
             )}
             {mode === 'signup' && (
-              <span className="text-slate-500">
+              <span className="text-[#5c4932]">
                 각 회원의 통장·지출 내역은 계정별로 완전히 분리됩니다.
               </span>
             )}
@@ -402,7 +406,7 @@ export function AuthScreen() {
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className="text-slate-600 hover:text-slate-900 font-medium"
+                className="text-[#4b3b27] hover:text-[#1f160d] font-medium"
               >
                 로그인 화면으로 돌아가기
               </button>

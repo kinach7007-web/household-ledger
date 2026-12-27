@@ -320,6 +320,147 @@ export function ExpenseModal({
     };
   }, [batchRows, existingExpenseKeys]);
 
+  const processPhotoFiles = async (fileList: File[]) => {
+    if (fileList.length === 0) return;
+
+    if (!user) {
+      setScanError('로그인이 필요합니다. 다시 로그인해 주세요.');
+      return;
+    }
+
+    if (accounts.length === 0) {
+      setMode('batch');
+      setScanError('먼저 출금 통장을 1개 이상 등록한 뒤 사진을 올려 주세요.');
+      return;
+    }
+
+    const files = fileList.slice(0, 5);
+    const exceededLimit = fileList.length > 5;
+
+    setMode('batch');
+    setScanningPhoto(true);
+    setScanError('');
+    setScanNotice('');
+    setBatchErrorBanner('');
+
+    let idToken = '';
+    try {
+      idToken = await user.getIdToken();
+    } catch {
+      setScanningPhoto(false);
+      setScanError('로그인 인증 정보를 확인하지 못했습니다. 다시 시도해 주세요.');
+      return;
+    }
+
+    const collectedRows: BatchRow[] = [];
+    let totalSkippedIncome = 0;
+    let matchedAccId = '';
+    let detectedLabel = '';
+    let succeededPhotos = 0;
+    const failures: string[] = [];
+
+    for (let i = 0; i < files.length; i += 1) {
+      setScanProgress(`사진 분석 중 (${i + 1}/${files.length}장)...`);
+      try {
+        const res = await extractExpensesFromPhoto({
+          file: files[i],
+          idToken,
+          accounts,
+          tags,
+        });
+        succeededPhotos += 1;
+        totalSkippedIncome += res.skippedIncomeCount;
+
+        const rowAccId =
+          res.detectedAccount.matchedAccountId ||
+          batchDefaultAccountId ||
+          accounts[0]?.id ||
+          '';
+
+        if (!matchedAccId && res.detectedAccount.matchedAccountId) {
+          matchedAccId = res.detectedAccount.matchedAccountId;
+          const accObj = accounts.find((a) => a.id === matchedAccId);
+          detectedLabel = accObj ? accObj.name : '';
+        }
+
+        for (const item of res.expenses) {
+          rowSeq += 1;
+          collectedRows.push({
+            rowId: `row_${Date.now()}_${rowSeq}`,
+            date: item.date,
+            description: item.description,
+            amountInput: item.amount.toLocaleString('ko-KR'),
+            accountId: rowAccId,
+            expenseType: item.expenseType,
+            tagIds: item.suggestedTagIds,
+            memo: item.memo,
+            fromPhoto: true,
+            lowConfidence: item.confidence !== 'high',
+          });
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '분석에 실패했습니다.';
+        failures.push(files.length > 1 ? `${i + 1}번째 사진: ${msg}` : msg);
+      }
+    }
+
+    if (matchedAccId) {
+      setBatchDefaultAccountId(matchedAccId);
+    }
+
+    if (collectedRows.length > 0) {
+      setBatchRows((prev) => {
+        const existingFilled = prev.filter((row) => !isRowEmpty(row));
+        return [...existingFilled, ...collectedRows];
+      });
+      setBatchAttemptedSubmit(false);
+      window.setTimeout(() => {
+        batchScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 60);
+    }
+
+    if (succeededPhotos > 0) {
+      const parts: string[] = [
+        `${succeededPhotos}장 완료`,
+        collectedRows.length > 0
+          ? `지출 ${collectedRows.length}건`
+          : '추출 내역 없음',
+      ];
+      if (totalSkippedIncome > 0) {
+        parts.push(`입금 ${totalSkippedIncome}건 제외`);
+      }
+      if (detectedLabel) {
+        parts.push(`'${detectedLabel}' 연결`);
+      }
+      if (exceededLimit) {
+        parts.push('최대 5장');
+      }
+      setScanNotice(`${parts.join(' · ')} — 확인 후 저장하세요.`);
+    }
+
+    if (failures.length > 0) {
+      setScanError(failures.join(' / '));
+    }
+
+    setScanningPhoto(false);
+    setScanProgress('');
+  };
+
+  // Trigger scan immediately when opened via the mobile thumb-zone photo shortcut
+  // (Must be declared before the early return to obey React Rules of Hooks.)
+  useEffect(() => {
+    if (!isOpen || editingExpense || !initialPhotoFiles || initialPhotoFiles.length === 0) {
+      return;
+    }
+    if (processedInitialPhotosRef.current === initialPhotoFiles) {
+      return;
+    }
+    processedInitialPhotosRef.current = initialPhotoFiles;
+    const filesToScan = [...initialPhotoFiles];
+    onConsumeInitialPhotos?.();
+    void processPhotoFiles(filesToScan);
+  });
+
   if (!isOpen) return null;
 
   // --- Single entry handlers ---
@@ -529,151 +670,11 @@ export function ExpenseModal({
     });
   };
 
-  const processPhotoFiles = async (fileList: File[]) => {
-    if (fileList.length === 0) return;
-
-    if (!user) {
-      setScanError('로그인이 필요합니다. 다시 로그인해 주세요.');
-      return;
-    }
-
-    if (accounts.length === 0) {
-      setMode('batch');
-      setScanError('먼저 출금 통장을 1개 이상 등록한 뒤 사진을 올려 주세요.');
-      return;
-    }
-
-    const files = fileList.slice(0, 5);
-    const exceededLimit = fileList.length > 5;
-
-    setMode('batch');
-    setScanningPhoto(true);
-    setScanError('');
-    setScanNotice('');
-    setBatchErrorBanner('');
-
-    let idToken = '';
-    try {
-      idToken = await user.getIdToken();
-    } catch {
-      setScanningPhoto(false);
-      setScanError('로그인 인증 정보를 확인하지 못했습니다. 다시 시도해 주세요.');
-      return;
-    }
-
-    const collectedRows: BatchRow[] = [];
-    let totalSkippedIncome = 0;
-    let matchedAccId = '';
-    let detectedLabel = '';
-    let succeededPhotos = 0;
-    const failures: string[] = [];
-
-    for (let i = 0; i < files.length; i += 1) {
-      setScanProgress(`사진 분석 중 (${i + 1}/${files.length}장)...`);
-      try {
-        const res = await extractExpensesFromPhoto({
-          file: files[i],
-          idToken,
-          accounts,
-          tags,
-        });
-        succeededPhotos += 1;
-        totalSkippedIncome += res.skippedIncomeCount;
-
-        const rowAccId =
-          res.detectedAccount.matchedAccountId ||
-          batchDefaultAccountId ||
-          accounts[0]?.id ||
-          '';
-
-        if (!matchedAccId && res.detectedAccount.matchedAccountId) {
-          matchedAccId = res.detectedAccount.matchedAccountId;
-          const accObj = accounts.find((a) => a.id === matchedAccId);
-          detectedLabel = accObj ? accObj.name : '';
-        }
-
-        for (const item of res.expenses) {
-          rowSeq += 1;
-          collectedRows.push({
-            rowId: `row_${Date.now()}_${rowSeq}`,
-            date: item.date,
-            description: item.description,
-            amountInput: item.amount.toLocaleString('ko-KR'),
-            accountId: rowAccId,
-            expenseType: item.expenseType,
-            tagIds: item.suggestedTagIds,
-            memo: item.memo,
-            fromPhoto: true,
-            lowConfidence: item.confidence !== 'high',
-          });
-        }
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : '분석에 실패했습니다.';
-        failures.push(files.length > 1 ? `${i + 1}번째 사진: ${msg}` : msg);
-      }
-    }
-
-    if (matchedAccId) {
-      setBatchDefaultAccountId(matchedAccId);
-    }
-
-    if (collectedRows.length > 0) {
-      setBatchRows((prev) => {
-        const existingFilled = prev.filter((row) => !isRowEmpty(row));
-        return [...existingFilled, ...collectedRows];
-      });
-      setBatchAttemptedSubmit(false);
-      window.setTimeout(() => {
-        batchScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-      }, 60);
-    }
-
-    if (succeededPhotos > 0) {
-      const parts: string[] = [
-        `${succeededPhotos}장 완료`,
-        collectedRows.length > 0
-          ? `지출 ${collectedRows.length}건`
-          : '추출 내역 없음',
-      ];
-      if (totalSkippedIncome > 0) {
-        parts.push(`입금 ${totalSkippedIncome}건 제외`);
-      }
-      if (detectedLabel) {
-        parts.push(`'${detectedLabel}' 연결`);
-      }
-      if (exceededLimit) {
-        parts.push('최대 5장');
-      }
-      setScanNotice(`${parts.join(' · ')} — 확인 후 저장하세요.`);
-    }
-
-    if (failures.length > 0) {
-      setScanError(failures.join(' / '));
-    }
-
-    setScanningPhoto(false);
-    setScanProgress('');
-  };
-
   const handlePhotoFilesChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = Array.from(e.target.files ?? []);
     e.target.value = '';
     await processPhotoFiles(fileList);
   };
-
-  // Trigger scan immediately when opened via the mobile thumb-zone photo shortcut
-  useEffect(() => {
-    if (!isOpen || editingExpense || !initialPhotoFiles || initialPhotoFiles.length === 0) {
-      return;
-    }
-    if (processedInitialPhotosRef.current === initialPhotoFiles) {
-      return;
-    }
-    processedInitialPhotosRef.current = initialPhotoFiles;
-    const filesToScan = [...initialPhotoFiles];
-    onConsumeInitialPhotos?.();
-    void processPhotoFiles(filesToScan);
-  });
 
   const handleRemoveDuplicatePhotoRows = () => {
     setBatchRows((prev) => {
@@ -757,22 +758,22 @@ export function ExpenseModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/40"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#1f160d]/55"
       role="dialog"
       aria-modal="true"
       aria-labelledby="expense-modal-title"
     >
       <div
-        className={`bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl w-full max-h-[92dvh] flex flex-col overflow-hidden shadow-lg transition-[max-width] duration-150 ${
+        className={`bg-[#f0e5c8] border border-[#1f160d]/75 rounded-t-2xl sm:rounded-xl w-full max-h-[92dvh] flex flex-col overflow-hidden shadow-lg transition-[max-width] duration-150 ${
           mode === 'batch' && !editingExpense ? 'max-w-6xl' : 'max-w-lg'
         }`}
       >
         {/* Header with Single / Batch Tab Switch */}
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-3 sm:gap-4 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#1f160d]/75 flex items-center justify-between gap-3 sm:gap-4 shrink-0">
           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <h2
               id="expense-modal-title"
-              className="text-base font-semibold text-slate-900 whitespace-nowrap"
+              className="text-base font-semibold text-[#1f160d] whitespace-nowrap"
             >
               {editingExpense ? '지출 내역 수정' : '새 지출 기록'}
             </h2>
@@ -781,7 +782,7 @@ export function ExpenseModal({
               <div
                 role="tablist"
                 aria-label="입력 방식 선택"
-                className="inline-flex items-center p-1 bg-slate-100 rounded-lg"
+                className="inline-flex items-center p-1 bg-[#dfd0a8] rounded-lg"
               >
                 <button
                   type="button"
@@ -793,8 +794,8 @@ export function ExpenseModal({
                   }}
                   className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                     mode === 'single'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#d99f26] text-[#1f160d] font-semibold border border-[#1f160d] shadow-[1px_1px_0_0_#1f160d]'
+                      : 'text-[#4b3b27] hover:text-[#1f160d]'
                   }`}
                 >
                   단건 입력
@@ -806,8 +807,8 @@ export function ExpenseModal({
                   onClick={() => setMode('batch')}
                   className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                     mode === 'batch'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#d99f26] text-[#1f160d] font-semibold border border-[#1f160d] shadow-[1px_1px_0_0_#1f160d]'
+                      : 'text-[#4b3b27] hover:text-[#1f160d]'
                   }`}
                 >
                   일괄 입력
@@ -820,7 +821,7 @@ export function ExpenseModal({
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center text-slate-400 hover:text-slate-900 rounded-lg transition-colors shrink-0"
+            className="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center text-[#5c4932] hover:text-[#1f160d] rounded-lg transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -844,34 +845,34 @@ export function ExpenseModal({
                 type="button"
                 onClick={handleOpenPhotoPicker}
                 disabled={scanningPhoto}
-                className="w-full px-3.5 py-2.5 bg-blue-50/70 hover:bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between gap-3 text-left transition-colors disabled:opacity-60"
+                className="w-full px-3.5 py-2.5 bg-[#c8d8bd] hover:bg-[#b8cba9] border border-[#2d5e34] rounded-lg flex items-center justify-between gap-3 text-left transition-colors disabled:opacity-60"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Camera className="w-4 h-4 text-blue-600 shrink-0" />
+                  <Camera className="w-4 h-4 text-[#7a5009] shrink-0" />
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-blue-900">
+                    <div className="text-xs font-semibold text-[#4a2f04]">
                       은행·카드 캡처 사진으로 자동 입력
                     </div>
-                    <div className="text-xs text-blue-700/80 truncate">
+                    <div className="text-xs text-[#18381d] truncate">
                       입금(+) 제외 · 지출(-)과 예상 태그 일괄 채우기
                     </div>
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-blue-600 whitespace-nowrap shrink-0">
+                <span className="text-xs font-semibold text-[#7a5009] whitespace-nowrap shrink-0">
                   사진 선택
                 </span>
               </button>
             )}
 
             {error && (
-              <div className="px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg">
+              <div className="px-3.5 py-2.5 text-xs font-medium text-[#7a240c] bg-[#e2bfb1] border border-[#b83c18] rounded-lg">
                 {error}
               </div>
             )}
 
             {/* Amount */}
             <div>
-              <label htmlFor="exp-amount" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="exp-amount" className="block text-xs font-medium text-[#382b1d] mb-1.5">
                 지출 금액
               </label>
               <div className="relative">
@@ -883,9 +884,9 @@ export function ExpenseModal({
                   onChange={handleAmountChange}
                   placeholder="0"
                   autoFocus
-                  className="w-full pl-4 pr-10 py-2.5 text-xl font-mono font-semibold tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:outline-none"
+                  className="w-full pl-4 pr-10 py-2.5 text-xl font-mono font-semibold tabular-nums text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
                 />
-                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-slate-500">
+                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-[#5c4932]">
                   원
                 </span>
               </div>
@@ -895,7 +896,7 @@ export function ExpenseModal({
                     key={preset.value}
                     type="button"
                     onClick={() => handleQuickAddAmount(preset.value)}
-                    className="px-2.5 py-1 text-xs font-mono tabular-nums font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap"
+                    className="px-2.5 py-1 text-xs font-mono tabular-nums font-medium text-[#4b3b27] bg-[#dfd0a8] hover:bg-[#c2ae7d] rounded-md transition-colors whitespace-nowrap"
                   >
                     {preset.label}
                   </button>
@@ -904,7 +905,7 @@ export function ExpenseModal({
                   <button
                     type="button"
                     onClick={() => setAmountInput('')}
-                    className="ml-auto text-xs text-slate-400 hover:text-slate-700 whitespace-nowrap"
+                    className="ml-auto text-xs text-[#5c4932] hover:text-[#633f06] whitespace-nowrap"
                   >
                     초기화
                   </button>
@@ -915,7 +916,7 @@ export function ExpenseModal({
             {/* Date + Expense Type */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="exp-date" className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label htmlFor="exp-date" className="block text-xs font-medium text-[#382b1d] mb-1.5">
                   지출 날짜
                 </label>
                 <input
@@ -924,20 +925,20 @@ export function ExpenseModal({
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   required
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:outline-none"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
                 />
               </div>
 
               <div>
-                <span className="block text-xs font-medium text-slate-700 mb-1.5">지출 성격</span>
-                <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
+                <span className="block text-xs font-medium text-[#382b1d] mb-1.5">지출 성격</span>
+                <div className="grid grid-cols-2 gap-1 p-1 bg-[#dfd0a8] rounded-lg">
                   <button
                     type="button"
                     onClick={() => setExpenseType('variable')}
                     className={`py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                       expenseType === 'variable'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#d99f26] text-[#1f160d] font-semibold border border-[#1f160d] shadow-[1px_1px_0_0_#1f160d]'
+                        : 'text-[#4b3b27] hover:text-[#1f160d]'
                     }`}
                   >
                     변동 지출
@@ -947,8 +948,8 @@ export function ExpenseModal({
                     onClick={() => setExpenseType('fixed')}
                     className={`py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                       expenseType === 'fixed'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#d99f26] text-[#1f160d] font-semibold border border-[#1f160d] shadow-[1px_1px_0_0_#1f160d]'
+                        : 'text-[#4b3b27] hover:text-[#1f160d]'
                     }`}
                   >
                     고정 지출
@@ -959,7 +960,7 @@ export function ExpenseModal({
 
             {/* Description */}
             <div>
-              <label htmlFor="exp-desc" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="exp-desc" className="block text-xs font-medium text-[#382b1d] mb-1.5">
                 지출 내용 / 사용처
               </label>
               <input
@@ -969,31 +970,31 @@ export function ExpenseModal({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="예: 사무실 월세, 원자재 발주, 거래처 점심 식사"
                 maxLength={80}
-                className="w-full px-3.5 py-2 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:outline-none"
+                className="w-full px-3.5 py-2 text-sm text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
               />
             </div>
 
             {/* Account selector */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="exp-account" className="text-xs font-medium text-slate-700">
+                <label htmlFor="exp-account" className="text-xs font-medium text-[#382b1d]">
                   출금 통장
                 </label>
                 <button
                   type="button"
                   onClick={onOpenNewAccount}
-                  className="text-xs font-medium text-blue-600 hover:text-blue-700"
+                  className="text-xs font-medium text-[#7a5009] hover:text-[#633f06]"
                 >
                   + 새 통장 추가
                 </button>
               </div>
               {accounts.length === 0 ? (
-                <div className="p-3 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
+                <div className="p-3 text-xs text-[#4b3b27] bg-[#f5ecd4] border border-[#1f160d]/75 rounded-lg flex items-center justify-between">
                   <span>먼저 출금 통장을 등록해 주세요.</span>
                   <button
                     type="button"
                     onClick={onOpenNewAccount}
-                    className="px-2.5 py-1 text-xs font-medium text-white bg-slate-900 rounded-md"
+                    className="px-2.5 py-1 text-xs font-medium text-[#f7edd6] bg-[#2d5e34] rounded-md"
                   >
                     통장 추가
                   </button>
@@ -1003,7 +1004,7 @@ export function ExpenseModal({
                   id="exp-account"
                   value={accountId}
                   onChange={(e) => setAccountId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:outline-none"
+                  className="w-full px-3 py-2 text-sm text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
                 >
                   {accounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
@@ -1018,8 +1019,8 @@ export function ExpenseModal({
             {/* Multi-Tag Picker + Quick Tag Creator */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-medium text-slate-700">태그 분류 (복수 선택 가능)</span>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs font-medium text-[#382b1d]">태그 분류 (복수 선택 가능)</span>
+                <span className="text-xs text-[#5c4932]">
                   {selectedTagIds.length}개 선택됨
                 </span>
               </div>
@@ -1034,12 +1035,12 @@ export function ExpenseModal({
                       onClick={() => toggleTag(tag.id)}
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
                         active
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                          ? 'bg-[#2d5e34] text-[#f7edd6] border-[#1f160d]'
+                          : 'bg-[#f0e5c8] text-[#382b1d] border-[#1f160d]/75 hover:border-[#1f160d]'
                       }`}
                     >
                       {active ? (
-                        <Check className="w-3 h-3 text-white" />
+                        <Check className="w-3 h-3 text-[#f7edd6]" />
                       ) : (
                         <span
                           className="w-2 h-2 rounded-xs shrink-0"
@@ -1066,13 +1067,13 @@ export function ExpenseModal({
                   }}
                   placeholder="새 태그 즉시 추가 (예: 외주비, 출장비)"
                   maxLength={24}
-                  className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:border-blue-600 focus:outline-none"
+                  className="flex-1 px-3 py-1.5 text-xs text-[#1f160d] bg-[#f5ecd4] border border-[#1f160d]/75 rounded-md focus:bg-[#faf4e3] focus:border-[#1f160d] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={handleAddInlineTag}
                   disabled={!newTagName.trim()}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 rounded-md transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#382b1d] bg-[#dfd0a8] hover:bg-[#c2ae7d] disabled:opacity-40 rounded-md transition-colors whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>태그 추가</span>
@@ -1082,7 +1083,7 @@ export function ExpenseModal({
 
             {/* Memo */}
             <div>
-              <label htmlFor="exp-memo" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="exp-memo" className="block text-xs font-medium text-[#382b1d] mb-1.5">
                 메모 (선택)
               </label>
               <input
@@ -1092,22 +1093,22 @@ export function ExpenseModal({
                 onChange={(e) => setMemo(e.target.value)}
                 placeholder="세금계산서 여부, 거래처 담당자, 프로젝트명 등"
                 maxLength={120}
-                className="w-full px-3.5 py-2 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:outline-none"
+                className="w-full px-3.5 py-2 text-sm text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
               />
             </div>
 
             {/* Footer Buttons */}
-            <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-200">
+            <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#1f160d]/75">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 rounded-lg transition-colors whitespace-nowrap"
+                className="px-4 py-2 text-sm font-medium text-[#4b3b27] hover:text-[#1f160d] rounded-lg transition-colors whitespace-nowrap"
               >
                 취소
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap"
+                className="px-5 py-2 text-sm font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] rounded-lg transition-colors whitespace-nowrap"
               >
                 {editingExpense ? '수정 저장' : '지출 저장'}
               </button>
@@ -1117,13 +1118,13 @@ export function ExpenseModal({
           /* BATCH ENTRY FORM */
           <form onSubmit={handleBatchSubmit} className="relative flex flex-col min-h-0 flex-1">
             {/* Photo Auto-Fill Action Bar */}
-            <div className="px-4 sm:px-6 py-2.5 sm:py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2.5 shrink-0">
+            <div className="px-4 sm:px-6 py-2.5 sm:py-3 bg-[#f0e5c8] border-b border-[#1f160d]/75 flex items-center justify-between gap-2.5 shrink-0">
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
-                  <Camera className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <div className="text-xs font-semibold text-[#1f160d] flex items-center gap-1.5">
+                  <Camera className="w-3.5 h-3.5 text-[#7a5009] shrink-0" />
                   <span className="truncate">사진으로 자동 입력</span>
                 </div>
-                <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
+                <p className="hidden sm:block text-xs text-[#5c4932] mt-0.5">
                   은행·카드 거래내역 캡처를 올리면 입금은 제외하고 지출·예상 태그만 채워집니다. (사진 미저장)
                 </p>
               </div>
@@ -1131,7 +1132,7 @@ export function ExpenseModal({
                 type="button"
                 onClick={handleOpenPhotoPicker}
                 disabled={scanningPhoto || accounts.length === 0}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 min-h-[40px] sm:min-h-0 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 min-h-[40px] sm:min-h-0 py-2 text-xs font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 {scanningPhoto ? (
                   <>
@@ -1149,28 +1150,28 @@ export function ExpenseModal({
             </div>
 
             {/* Mobile Collapsible Defaults Toggle */}
-            <div className="sm:hidden px-4 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+            <div className="sm:hidden px-4 py-2 bg-[#f5ecd4] border-b border-[#1f160d]/75 flex items-center justify-between gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setMobileDefaultsOpen((prev) => !prev)}
                 className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left py-0.5"
               >
-                <span className="flex items-center gap-1.5 text-xs text-slate-600 min-w-0 truncate">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span className="font-semibold text-slate-700 shrink-0">기본값</span>
-                  <span aria-hidden="true" className="text-slate-300">
+                <span className="flex items-center gap-1.5 text-xs text-[#4b3b27] min-w-0 truncate">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#5c4932] shrink-0" />
+                  <span className="font-semibold text-[#382b1d] shrink-0">기본값</span>
+                  <span aria-hidden="true" className="text-[#725e43]">
                     ·
                   </span>
                   <span className="truncate font-mono tabular-nums">
                     {batchDefaultDate.slice(5).replace('-', '/')}
                   </span>
-                  <span aria-hidden="true" className="text-slate-300">
+                  <span aria-hidden="true" className="text-[#725e43]">
                     ·
                   </span>
                   <span className="truncate">
                     {accounts.find((a) => a.id === batchDefaultAccountId)?.name ?? '통장 없음'}
                   </span>
-                  <span aria-hidden="true" className="text-slate-300">
+                  <span aria-hidden="true" className="text-[#725e43]">
                     ·
                   </span>
                   <span className="shrink-0">
@@ -1178,9 +1179,9 @@ export function ExpenseModal({
                   </span>
                 </span>
                 {mobileDefaultsOpen ? (
-                  <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                  <ChevronUp className="w-4 h-4 text-[#5c4932] shrink-0" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                  <ChevronDown className="w-4 h-4 text-[#5c4932] shrink-0" />
                 )}
               </button>
             </div>
@@ -1189,15 +1190,15 @@ export function ExpenseModal({
             <div
               className={`${
                 mobileDefaultsOpen ? 'flex' : 'hidden sm:flex'
-              } px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-200 flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0`}
+              } px-4 sm:px-6 py-3 bg-[#f5ecd4] border-b border-[#1f160d]/75 flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0`}
             >
               <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
-                <span className="hidden sm:inline text-xs font-semibold text-slate-700 whitespace-nowrap">
+                <span className="hidden sm:inline text-xs font-semibold text-[#382b1d] whitespace-nowrap">
                   공통 기본값
                 </span>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
-                  <label htmlFor="batch-default-date" className="text-xs text-slate-500 whitespace-nowrap">
+                  <label htmlFor="batch-default-date" className="text-xs text-[#5c4932] whitespace-nowrap">
                     기본 날짜
                   </label>
                   <input
@@ -1205,19 +1206,19 @@ export function ExpenseModal({
                     type="date"
                     value={batchDefaultDate}
                     onChange={(e) => handleChangeBatchDefaultDate(e.target.value)}
-                    className="px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900 bg-white border border-slate-200 rounded-md focus:border-blue-600 focus:outline-none"
+                    className="px-2.5 py-1.5 text-xs font-mono tabular-nums text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-md focus:border-[#1f160d] focus:outline-none"
                   />
                 </div>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
-                  <label htmlFor="batch-default-acc" className="text-xs text-slate-500 whitespace-nowrap">
+                  <label htmlFor="batch-default-acc" className="text-xs text-[#5c4932] whitespace-nowrap">
                     기본 통장
                   </label>
                   <select
                     id="batch-default-acc"
                     value={batchDefaultAccountId}
                     onChange={(e) => setBatchDefaultAccountId(e.target.value)}
-                    className="px-2.5 py-1.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-md focus:border-blue-600 focus:outline-none max-w-[200px]"
+                    className="px-2.5 py-1.5 text-xs text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-md focus:border-[#1f160d] focus:outline-none max-w-[200px]"
                   >
                     {accounts.length === 0 ? (
                       <option value="">등록된 통장 없음</option>
@@ -1232,14 +1233,14 @@ export function ExpenseModal({
                 </div>
 
                 <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
-                  <div className="inline-flex items-center p-0.5 bg-slate-200/70 rounded-md">
+                  <div className="inline-flex items-center p-0.5 bg-[#d6c598] rounded-md">
                     <button
                       type="button"
                       onClick={() => setBatchDefaultType('variable')}
                       className={`px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap ${
                         batchDefaultType === 'variable'
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-[#d99f26] text-[#1f160d] font-semibold border border-[#1f160d] shadow-[1px_1px_0_0_#1f160d]'
+                          : 'text-[#4b3b27] hover:text-[#1f160d]'
                       }`}
                     >
                       변동 지출
@@ -1249,8 +1250,8 @@ export function ExpenseModal({
                       onClick={() => setBatchDefaultType('fixed')}
                       className={`px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap ${
                         batchDefaultType === 'fixed'
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-[#d99f26] text-[#1f160d] font-semibold border border-[#1f160d] shadow-[1px_1px_0_0_#1f160d]'
+                          : 'text-[#4b3b27] hover:text-[#1f160d]'
                       }`}
                     >
                       고정 지출
@@ -1260,7 +1261,7 @@ export function ExpenseModal({
                   <button
                     type="button"
                     onClick={handleApplyDefaultsToAllRows}
-                    className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-md transition-colors whitespace-nowrap"
+                    className="px-3 py-1.5 text-xs font-medium text-[#382b1d] bg-[#f0e5c8] hover:bg-[#d6c598] border border-[#1f160d]/75 rounded-md transition-colors whitespace-nowrap"
                   >
                     전체 적용
                   </button>
@@ -1270,7 +1271,7 @@ export function ExpenseModal({
               <button
                 type="button"
                 onClick={onOpenNewAccount}
-                className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+                className="text-xs font-medium text-[#7a5009] hover:text-[#633f06] whitespace-nowrap"
               >
                 + 새 통장 추가
               </button>
@@ -1278,16 +1279,16 @@ export function ExpenseModal({
 
             {/* Photo Scan Result / Error Banners */}
             {scanNotice && (
-              <div className="mx-3.5 sm:mx-6 mt-2.5 sm:mt-3 px-3 sm:px-3.5 py-2 text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="mx-3.5 sm:mx-6 mt-2.5 sm:mt-3 px-3 sm:px-3.5 py-2 text-xs text-[#18381d] bg-[#c8d8bd] border border-[#2d5e34] rounded-lg flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-[#214a27] shrink-0" />
                   <span className="leading-snug">{scanNotice}</span>
                 </div>
                 {batchSummary.duplicateRowIds.size > 0 && (
                   <button
                     type="button"
                     onClick={handleRemoveDuplicatePhotoRows}
-                    className="px-2.5 py-1.5 text-xs font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md whitespace-nowrap shrink-0"
+                    className="px-2.5 py-1.5 text-xs font-semibold text-[#1f160d] bg-[#d99f26] hover:bg-[#c28d1e] border border-[#1f160d] rounded-md whitespace-nowrap shrink-0"
                   >
                     중복 {batchSummary.duplicateRowIds.size}건 제외
                   </button>
@@ -1296,7 +1297,7 @@ export function ExpenseModal({
             )}
 
             {scanError && (
-              <div className="mx-3.5 sm:mx-6 mt-2.5 sm:mt-3 px-3 sm:px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2 shrink-0">
+              <div className="mx-3.5 sm:mx-6 mt-2.5 sm:mt-3 px-3 sm:px-3.5 py-2.5 text-xs font-medium text-[#7a240c] bg-[#e2bfb1] border border-[#b83c18] rounded-lg flex items-start gap-2 shrink-0">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span className="leading-relaxed">{scanError}</span>
               </div>
@@ -1304,7 +1305,7 @@ export function ExpenseModal({
 
             {/* Validation Error Banner */}
             {batchErrorBanner && (
-              <div className="mx-3.5 sm:mx-6 mt-2.5 sm:mt-4 px-3 sm:px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 shrink-0">
+              <div className="mx-3.5 sm:mx-6 mt-2.5 sm:mt-4 px-3 sm:px-3.5 py-2.5 text-xs font-medium text-[#7a240c] bg-[#e2bfb1] border border-[#b83c18] rounded-lg flex items-center gap-2 shrink-0">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{batchErrorBanner}</span>
               </div>
@@ -1312,14 +1313,14 @@ export function ExpenseModal({
 
             {/* Centered Photo Scanning Progress Overlay */}
             {scanningPhoto && (
-              <div className="absolute inset-0 z-20 bg-white/85 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center mb-3">
-                  <Loader2 className="w-6 h-6 text-blue-600 animate-spin" />
+              <div className="absolute inset-0 z-20 bg-[#f0e5c8]/95 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-[#c8d8bd] border border-[#2d5e34] flex items-center justify-center mb-3">
+                  <Loader2 className="w-6 h-6 text-[#7a5009] animate-spin" />
                 </div>
-                <p className="text-sm font-semibold text-slate-900">
+                <p className="text-sm font-semibold text-[#1f160d]">
                   {scanProgress || '거래내역 사진을 분석하는 중...'}
                 </p>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-[#5c4932] mt-1">
                   입금(+)과 잔액은 제외하고 지출 내역만 추려내고 있습니다.
                 </p>
               </div>
@@ -1328,14 +1329,14 @@ export function ExpenseModal({
             {/* Spreadsheet Table Area (Desktop) / Compact Card List (Mobile) */}
             <div ref={batchScrollRef} className="flex-1 overflow-auto px-3.5 sm:px-6 py-3 sm:py-4">
               {accounts.length === 0 ? (
-                <div className="p-8 text-center border border-slate-200 rounded-lg bg-slate-50">
-                  <p className="text-sm font-medium text-slate-900">
+                <div className="p-8 text-center border border-[#1f160d]/75 rounded-lg bg-[#f5ecd4]">
+                  <p className="text-sm font-medium text-[#1f160d]">
                     먼저 출금 통장을 1개 이상 등록해 주세요.
                   </p>
                   <button
                     type="button"
                     onClick={onOpenNewAccount}
-                    className="mt-3 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg"
+                    className="mt-3 px-4 py-2 text-xs font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] rounded-lg"
                   >
                     통장 추가하기
                   </button>
@@ -1362,25 +1363,25 @@ export function ExpenseModal({
                           key={row.rowId}
                           className={`border rounded-xl p-3 space-y-2 ${
                             rowErr
-                              ? 'bg-red-50/50 border-red-300'
+                              ? 'bg-[#e2bfb1] border-[#b83c18]'
                               : isDuplicate
-                              ? 'bg-amber-50/50 border-amber-300'
-                              : 'bg-white border-slate-200'
+                              ? 'bg-[#e7d192] border-[#1f160d]'
+                              : 'bg-[#f0e5c8] border-[#1f160d]/75'
                           }`}
                         >
                           {/* Top Row: index + quiet status + touch-friendly actions */}
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs min-w-0">
-                              <span className="font-mono font-semibold tabular-nums text-slate-400">
+                              <span className="font-mono font-semibold tabular-nums text-[#5c4932]">
                                 {idx + 1}
                               </span>
                               {isDuplicate && (
-                                <span className="font-semibold text-amber-800">
+                                <span className="font-semibold text-[#4a2f04]">
                                   중복 의심
                                 </span>
                               )}
                               {row.lowConfidence && !isDuplicate && (
-                                <span className="font-medium text-amber-700">
+                                <span className="font-medium text-[#7a5009]">
                                   금액·상호 확인
                                 </span>
                               )}
@@ -1390,7 +1391,7 @@ export function ExpenseModal({
                                 type="button"
                                 onClick={() => handleDuplicateBatchRow(row)}
                                 aria-label={`${idx + 1}행 복제`}
-                                className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-slate-900 rounded-lg"
+                                className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-[#5c4932] hover:text-[#1f160d] rounded-lg"
                               >
                                 <Copy className="w-4 h-4" />
                               </button>
@@ -1398,7 +1399,7 @@ export function ExpenseModal({
                                 type="button"
                                 onClick={() => handleDeleteBatchRow(row.rowId)}
                                 aria-label={`${idx + 1}행 삭제`}
-                                className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-red-600 rounded-lg"
+                                className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-[#5c4932] hover:text-[#7a240c] rounded-lg"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -1416,10 +1417,10 @@ export function ExpenseModal({
                               }
                               placeholder="사용처"
                               maxLength={80}
-                              className={`w-full min-h-[42px] px-2.5 py-2 text-sm font-medium text-slate-900 bg-white border rounded-lg focus:border-blue-600 focus:outline-none ${
+                              className={`w-full min-h-[42px] px-2.5 py-2 text-sm font-medium text-[#1f160d] bg-[#f0e5c8] border rounded-lg focus:border-[#1f160d] focus:outline-none ${
                                 rowErr && !row.description.trim()
-                                  ? 'border-red-400'
-                                  : 'border-slate-200'
+                                  ? 'border-[#1f160d]'
+                                  : 'border-[#1f160d]/75'
                               }`}
                             />
                             <div className="relative">
@@ -1436,13 +1437,13 @@ export function ExpenseModal({
                                   )
                                 }
                                 placeholder="0"
-                                className={`w-full min-h-[42px] pl-2 pr-7 py-2 text-sm text-right font-mono font-semibold tabular-nums text-slate-900 bg-white border rounded-lg focus:border-blue-600 focus:outline-none ${
+                                className={`w-full min-h-[42px] pl-2 pr-7 py-2 text-sm text-right font-mono font-semibold tabular-nums text-[#1f160d] bg-[#f0e5c8] border rounded-lg focus:border-[#1f160d] focus:outline-none ${
                                   rowErr && parseAmount(row.amountInput) <= 0
-                                    ? 'border-red-400'
-                                    : 'border-slate-200'
+                                    ? 'border-[#1f160d]'
+                                    : 'border-[#1f160d]/75'
                                 }`}
                               />
-                              <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-500">
+                              <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[#5c4932]">
                                 원
                               </span>
                             </div>
@@ -1457,23 +1458,23 @@ export function ExpenseModal({
                               onChange={(e) =>
                                 updateBatchRow(row.rowId, 'date', e.target.value)
                               }
-                              className="w-full min-h-[40px] px-2 py-1.5 text-xs font-mono tabular-nums text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none"
+                              className="w-full min-h-[40px] px-2 py-1.5 text-xs font-mono tabular-nums text-[#1f160d] bg-[#f5ecd4] border border-[#1f160d]/75 rounded-lg focus:bg-[#faf4e3] focus:border-[#1f160d] focus:outline-none"
                             />
                             <button
                               type="button"
                               onClick={(e) => handleOpenRowTagPopover(row.rowId, e)}
                               className={`w-full min-h-[40px] px-2.5 py-1.5 text-xs text-left border rounded-lg flex items-center justify-between gap-1.5 transition-colors ${
                                 tagPopover?.rowId === row.rowId
-                                  ? 'border-blue-600 bg-blue-50/40 text-slate-900'
+                                  ? 'border-yellow-400 bg-[#c8d8bd] text-[#1f160d]'
                                   : tagNames.length > 0
-                                  ? 'border-slate-300 bg-white text-slate-900 font-medium'
-                                  : 'border-slate-200 bg-slate-50 text-slate-500'
+                                  ? 'border-[#1f160d] bg-[#f0e5c8] text-[#1f160d] font-medium'
+                                  : 'border-[#1f160d]/75 bg-[#f5ecd4] text-[#5c4932]'
                               }`}
                             >
                               <span className="truncate">
                                 {tagNames.length > 0 ? tagNames.join(' · ') : '태그 선택'}
                               </span>
-                              <TagIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <TagIcon className="w-3.5 h-3.5 text-[#5c4932] shrink-0" />
                             </button>
                           </div>
 
@@ -1481,24 +1482,24 @@ export function ExpenseModal({
                           <button
                             type="button"
                             onClick={() => toggleExpandedRow(row.rowId)}
-                            className="w-full pt-1 flex items-center justify-between gap-2 text-xs text-slate-500 hover:text-slate-800"
+                            className="w-full pt-1 flex items-center justify-between gap-2 text-xs text-[#5c4932] hover:text-[#1f160d]"
                           >
                             <span className="truncate">
                               {accName}
-                              <span aria-hidden="true" className="mx-1.5 text-slate-300">
+                              <span aria-hidden="true" className="mx-1.5 text-[#725e43]">
                                 ·
                               </span>
                               {row.expenseType === 'fixed' ? '고정' : '변동'}
                               {row.memo.trim() && (
                                 <>
-                                  <span aria-hidden="true" className="mx-1.5 text-slate-300">
+                                  <span aria-hidden="true" className="mx-1.5 text-[#725e43]">
                                     ·
                                   </span>
                                   <span>{row.memo.trim()}</span>
                                 </>
                               )}
                             </span>
-                            <span className="inline-flex items-center gap-0.5 text-xs font-medium text-blue-600 shrink-0 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-0.5 text-xs font-medium text-[#7a5009] shrink-0 whitespace-nowrap">
                               <span>{isExpanded ? '접기' : '상세'}</span>
                               {isExpanded ? (
                                 <ChevronUp className="w-3.5 h-3.5" />
@@ -1509,7 +1510,7 @@ export function ExpenseModal({
                           </button>
 
                           {isExpanded && (
-                            <div className="pt-2 border-t border-slate-100 space-y-2">
+                            <div className="pt-2 border-t border-[#1f160d]/25 space-y-2">
                               <div className="grid grid-cols-2 gap-2">
                                 <select
                                   aria-label={`${idx + 1}행 출금 통장`}
@@ -1517,7 +1518,7 @@ export function ExpenseModal({
                                   onChange={(e) =>
                                     updateBatchRow(row.rowId, 'accountId', e.target.value)
                                   }
-                                  className="w-full min-h-[40px] px-2.5 py-1.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                                  className="w-full min-h-[40px] px-2.5 py-1.5 text-xs text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-lg focus:border-[#1f160d] focus:outline-none"
                                 >
                                   {accounts.map((acc) => (
                                     <option key={acc.id} value={acc.id}>
@@ -1535,7 +1536,7 @@ export function ExpenseModal({
                                       e.target.value as ExpenseType
                                     )
                                   }
-                                  className="w-full min-h-[40px] px-2.5 py-1.5 text-xs text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                                  className="w-full min-h-[40px] px-2.5 py-1.5 text-xs text-[#382b1d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-lg focus:border-[#1f160d] focus:outline-none"
                                 >
                                   <option value="variable">변동 지출</option>
                                   <option value="fixed">고정 지출</option>
@@ -1550,13 +1551,13 @@ export function ExpenseModal({
                                 }
                                 placeholder="메모 (선택)"
                                 maxLength={120}
-                                className="w-full min-h-[40px] px-3 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none"
+                                className="w-full min-h-[40px] px-3 py-1.5 text-xs text-[#382b1d] bg-[#f5ecd4] border border-[#1f160d]/75 rounded-lg focus:bg-[#faf4e3] focus:border-[#1f160d] focus:outline-none"
                               />
                             </div>
                           )}
 
                           {rowErr && (
-                            <p className="text-xs font-medium text-red-700">
+                            <p className="text-xs font-medium text-[#7a240c]">
                               {idx + 1}번 오류: {rowErr}
                             </p>
                           )}
@@ -1566,10 +1567,10 @@ export function ExpenseModal({
                   </div>
 
                   {/* Desktop Spreadsheet Table */}
-                  <div className="hidden md:block border border-slate-200 rounded-lg overflow-x-auto">
+                  <div className="hidden md:block border border-[#1f160d]/75 rounded-lg overflow-x-auto">
                     <table className="w-full text-left border-collapse min-w-[920px]">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500">
+                        <tr className="bg-[#f5ecd4] border-b border-[#1f160d]/75 text-xs font-medium text-[#5c4932]">
                           <th className="py-2.5 pl-3 pr-2 w-9 text-center">#</th>
                           <th className="py-2.5 px-2 w-[138px]">날짜</th>
                           <th className="py-2.5 px-2 min-w-[180px]">사용처 / 지출 내용</th>
@@ -1581,7 +1582,7 @@ export function ExpenseModal({
                           <th className="py-2.5 pl-2 pr-3 w-[68px] text-right">행</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-[#1f160d]/20">
                         {batchRows.map((row, idx) => {
                           const rowErr = batchAttemptedSubmit
                             ? batchSummary.rowErrors.get(row.rowId)
@@ -1597,13 +1598,13 @@ export function ExpenseModal({
                               <tr
                                 className={
                                   rowErr
-                                    ? 'bg-red-50/50'
+                                    ? 'bg-[#e2bfb1]'
                                     : isDuplicate
-                                    ? 'bg-amber-50/40 hover:bg-amber-50/70'
-                                    : 'hover:bg-slate-50/60'
+                                    ? 'bg-[#e7d192] hover:bg-[#dcc278]'
+                                    : 'hover:bg-[#e8d9b5]'
                                 }
                               >
-                                <td className="py-2 pl-3 pr-2 text-center font-mono text-xs tabular-nums text-slate-400">
+                                <td className="py-2 pl-3 pr-2 text-center font-mono text-xs tabular-nums text-[#5c4932]">
                                   {idx + 1}
                                 </td>
 
@@ -1616,7 +1617,7 @@ export function ExpenseModal({
                                     onChange={(e) =>
                                       updateBatchRow(row.rowId, 'date', e.target.value)
                                     }
-                                    className="w-full px-2 py-1.5 text-xs font-mono tabular-nums text-slate-900 bg-white border border-slate-200 rounded-md focus:border-blue-600 focus:outline-none"
+                                    className="w-full px-2 py-1.5 text-xs font-mono tabular-nums text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-md focus:border-[#1f160d] focus:outline-none"
                                   />
                                 </td>
 
@@ -1631,10 +1632,10 @@ export function ExpenseModal({
                                     }
                                     placeholder="사용처 입력"
                                     maxLength={80}
-                                    className={`w-full px-2.5 py-1.5 text-xs text-slate-900 bg-white border rounded-md focus:border-blue-600 focus:outline-none ${
+                                    className={`w-full px-2.5 py-1.5 text-xs text-[#1f160d] bg-[#f0e5c8] border rounded-md focus:border-[#1f160d] focus:outline-none ${
                                       rowErr && !row.description.trim()
-                                        ? 'border-red-400'
-                                        : 'border-slate-200'
+                                        ? 'border-[#1f160d]'
+                                        : 'border-[#1f160d]/75'
                                     }`}
                                   />
                                 </td>
@@ -1654,10 +1655,10 @@ export function ExpenseModal({
                                       )
                                     }
                                     placeholder="0"
-                                    className={`w-full px-2.5 py-1.5 text-xs text-right font-mono font-semibold tabular-nums text-slate-900 bg-white border rounded-md focus:border-blue-600 focus:outline-none ${
+                                    className={`w-full px-2.5 py-1.5 text-xs text-right font-mono font-semibold tabular-nums text-[#1f160d] bg-[#f0e5c8] border rounded-md focus:border-[#1f160d] focus:outline-none ${
                                       rowErr && parseAmount(row.amountInput) <= 0
-                                        ? 'border-red-400'
-                                        : 'border-slate-200'
+                                        ? 'border-[#1f160d]'
+                                        : 'border-[#1f160d]/75'
                                     }`}
                                   />
                                 </td>
@@ -1670,7 +1671,7 @@ export function ExpenseModal({
                                     onChange={(e) =>
                                       updateBatchRow(row.rowId, 'accountId', e.target.value)
                                     }
-                                    className="w-full px-2 py-1.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-md focus:border-blue-600 focus:outline-none"
+                                    className="w-full px-2 py-1.5 text-xs text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-md focus:border-[#1f160d] focus:outline-none"
                                   >
                                     {accounts.map((acc) => (
                                       <option key={acc.id} value={acc.id}>
@@ -1692,7 +1693,7 @@ export function ExpenseModal({
                                         e.target.value as ExpenseType
                                       )
                                     }
-                                    className="w-full px-2 py-1.5 text-xs text-slate-700 bg-white border border-slate-200 rounded-md focus:border-blue-600 focus:outline-none"
+                                    className="w-full px-2 py-1.5 text-xs text-[#382b1d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-md focus:border-[#1f160d] focus:outline-none"
                                   >
                                     <option value="variable">변동</option>
                                     <option value="fixed">고정</option>
@@ -1706,18 +1707,18 @@ export function ExpenseModal({
                                     onClick={(e) => handleOpenRowTagPopover(row.rowId, e)}
                                     className={`w-full px-2.5 py-1.5 text-xs text-left border rounded-md flex items-center justify-between gap-1.5 transition-colors ${
                                       tagPopover?.rowId === row.rowId
-                                        ? 'border-blue-600 bg-blue-50/40 text-slate-900'
-                                        : 'border-slate-200 bg-white hover:border-slate-400 text-slate-700'
+                                        ? 'border-yellow-400 bg-[#c8d8bd] text-[#1f160d]'
+                                        : 'border-[#1f160d]/75 bg-[#f0e5c8] hover:border-[#1f160d] text-[#382b1d]'
                                     }`}
                                   >
                                     <span className="truncate">
                                       {tagNames.length > 0 ? (
                                         tagNames.join(' · ')
                                       ) : (
-                                        <span className="text-slate-400">태그 선택</span>
+                                        <span className="text-[#5c4932]">태그 선택</span>
                                       )}
                                     </span>
-                                    <TagIcon className="w-3 h-3 text-slate-400 shrink-0" />
+                                    <TagIcon className="w-3 h-3 text-[#5c4932] shrink-0" />
                                   </button>
                                 </td>
 
@@ -1732,7 +1733,7 @@ export function ExpenseModal({
                                     }
                                     placeholder="메모"
                                     maxLength={120}
-                                    className="w-full px-2 py-1.5 text-xs text-slate-700 bg-white border border-slate-200 rounded-md focus:border-blue-600 focus:outline-none"
+                                    className="w-full px-2 py-1.5 text-xs text-[#382b1d] bg-[#f0e5c8] border border-[#1f160d]/75 rounded-md focus:border-[#1f160d] focus:outline-none"
                                   />
                                 </td>
 
@@ -1744,7 +1745,7 @@ export function ExpenseModal({
                                       onClick={() => handleDuplicateBatchRow(row)}
                                       title="날짜·통장·태그 그대로 아래에 행 복제"
                                       aria-label={`${idx + 1}행 복제`}
-                                      className="p-1.5 text-slate-400 hover:text-slate-900 rounded-md transition-colors"
+                                      className="p-1.5 text-[#5c4932] hover:text-[#1f160d] rounded-md transition-colors"
                                     >
                                       <Copy className="w-3.5 h-3.5" />
                                     </button>
@@ -1753,7 +1754,7 @@ export function ExpenseModal({
                                       onClick={() => handleDeleteBatchRow(row.rowId)}
                                       title="행 삭제"
                                       aria-label={`${idx + 1}행 삭제`}
-                                      className="p-1.5 text-slate-400 hover:text-red-600 rounded-md transition-colors"
+                                      className="p-1.5 text-[#5c4932] hover:text-[#7a240c] rounded-md transition-colors"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
@@ -1762,8 +1763,8 @@ export function ExpenseModal({
                               </tr>
 
                               {(isDuplicate || row.lowConfidence) && !rowErr && (
-                                <tr className="bg-amber-50/50">
-                                  <td colSpan={9} className="py-1 pl-11 pr-4 text-xs text-amber-800">
+                                <tr className="bg-[#e7d192]">
+                                  <td colSpan={9} className="py-1 pl-11 pr-4 text-xs text-[#4a2f04]">
                                     {isDuplicate
                                       ? `${idx + 1}번 행 안내: 같은 날짜·금액·사용처가 이미 장부에 있습니다. 중복이면 우측 휴지통으로 제외해 주세요.`
                                       : `${idx + 1}번 행 안내: 사진에서 일부 글자가 흐려 금액·상호를 한 번 더 확인해 주세요.`}
@@ -1772,8 +1773,8 @@ export function ExpenseModal({
                               )}
 
                               {rowErr && (
-                                <tr className="bg-red-50/70">
-                                  <td colSpan={9} className="py-1.5 pl-11 pr-4 text-xs text-red-700">
+                                <tr className="bg-[#e2bfb1]">
+                                  <td colSpan={9} className="py-1.5 pl-11 pr-4 text-xs text-[#7a240c]">
                                     {idx + 1}번 행 오류: {rowErr}
                                   </td>
                                 </tr>
@@ -1791,7 +1792,7 @@ export function ExpenseModal({
                       <button
                         type="button"
                         onClick={() => handleAddBatchRows(1)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#382b1d] bg-[#dfd0a8] hover:bg-[#c2ae7d] rounded-md transition-colors whitespace-nowrap"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>행 추가</span>
@@ -1799,12 +1800,12 @@ export function ExpenseModal({
                       <button
                         type="button"
                         onClick={() => handleAddBatchRows(5)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 rounded-md transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#4b3b27] bg-[#f0e5c8] hover:bg-[#e8d9b5] border border-[#1f160d]/75 rounded-md transition-colors whitespace-nowrap"
                       >
                         <span>+ 5행 추가</span>
                       </button>
                     </div>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-[#5c4932]">
                       비어 있는 행은 저장 시 자동으로 제외되며, 행 추가 시 공통 기본값의 날짜·통장·구분이 적용됩니다.
                     </p>
                   </div>
@@ -1813,20 +1814,20 @@ export function ExpenseModal({
             </div>
 
             {/* Sticky Batch Summary & Submit Footer */}
-            <div className="px-4 sm:px-6 py-3.5 sm:py-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:pb-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4 shrink-0">
+            <div className="px-4 sm:px-6 py-3.5 sm:py-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:pb-4 bg-[#f5ecd4] border-t border-[#1f160d]/75 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4 shrink-0">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-                <span className="text-slate-600">
+                <span className="text-[#4b3b27]">
                   유효 입력{' '}
-                  <strong className="font-mono tabular-nums text-slate-900">
+                  <strong className="font-mono tabular-nums text-[#1f160d]">
                     {batchSummary.validCount}건
                   </strong>
                 </span>
                 {batchSummary.invalidCount > 0 && (
                   <>
-                    <span aria-hidden="true" className="text-slate-300">
+                    <span aria-hidden="true" className="text-[#725e43]">
                       ·
                     </span>
-                    <span className="text-red-600 font-medium">
+                    <span className="text-[#962f12] font-medium">
                       미완성{' '}
                       <span className="font-mono tabular-nums">
                         {batchSummary.invalidCount}건
@@ -1834,12 +1835,12 @@ export function ExpenseModal({
                     </span>
                   </>
                 )}
-                <span aria-hidden="true" className="text-slate-300">
+                <span aria-hidden="true" className="text-[#725e43]">
                   ·
                 </span>
-                <span className="text-slate-600">
+                <span className="text-[#4b3b27]">
                   총 합계{' '}
-                  <strong className="text-sm sm:text-base font-mono font-semibold tabular-nums text-slate-900 ml-1">
+                  <strong className="text-sm sm:text-base font-mono font-semibold tabular-nums text-[#1f160d] ml-1">
                     {formatKRW(batchSummary.totalAmount)}
                   </strong>
                 </span>
@@ -1849,14 +1850,14 @@ export function ExpenseModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 rounded-lg transition-colors whitespace-nowrap"
+                  className="px-4 py-2 text-sm font-medium text-[#4b3b27] hover:text-[#1f160d] rounded-lg transition-colors whitespace-nowrap"
                 >
                   취소
                 </button>
                 <button
                   type="submit"
                   disabled={accounts.length === 0}
-                  className="flex-1 sm:flex-initial px-5 py-2.5 sm:py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-40 rounded-lg transition-colors whitespace-nowrap"
+                  className="flex-1 sm:flex-initial px-5 py-2.5 sm:py-2 text-sm font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] disabled:opacity-40 rounded-lg transition-colors whitespace-nowrap"
                 >
                   {batchSummary.validCount > 0
                     ? `${batchSummary.validCount}건 일괄 저장`
@@ -1872,22 +1873,22 @@ export function ExpenseModal({
       {tagPopover && activePopoverRow && (
         <>
           <div
-            className="sm:hidden fixed inset-0 z-55 bg-slate-900/40"
+            className="sm:hidden fixed inset-0 z-55 bg-[#1f160d]/55"
             onClick={() => setTagPopover(null)}
             aria-hidden="true"
           />
           <div
             ref={popoverRef}
-            className="sm:hidden fixed inset-x-0 bottom-0 z-60 bg-white border-t border-slate-200 rounded-t-2xl shadow-2xl px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3"
+            className="sm:hidden fixed inset-x-0 bottom-0 z-60 bg-[#f0e5c8] border-t-2 border-[#1f160d] rounded-t-2xl shadow-[0_-4px_0_0_#1f160d] px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3"
           >
-            <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto" aria-hidden="true" />
+            <div className="w-10 h-1 bg-[#967e4f] rounded-full mx-auto" aria-hidden="true" />
             <div className="flex items-center justify-between">
               <div className="min-w-0">
-                <span className="text-sm font-semibold text-slate-900">
+                <span className="text-sm font-semibold text-[#1f160d]">
                   태그 선택 ({activePopoverRow.tagIds.length}개)
                 </span>
                 {activePopoverRow.description && (
-                  <p className="text-xs text-slate-500 truncate mt-0.5">
+                  <p className="text-xs text-[#5c4932] truncate mt-0.5">
                     {activePopoverRow.description}
                   </p>
                 )}
@@ -1896,7 +1897,7 @@ export function ExpenseModal({
                 type="button"
                 onClick={() => setTagPopover(null)}
                 aria-label="닫기"
-                className="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center text-slate-400 hover:text-slate-900 rounded-lg"
+                className="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center text-[#5c4932] hover:text-[#1f160d] rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1912,12 +1913,12 @@ export function ExpenseModal({
                     onClick={() => handleToggleRowTag(activePopoverRow.rowId, tag.id)}
                     className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-slate-200 active:bg-slate-50'
+                        ? 'bg-[#2d5e34] text-[#f7edd6] border-[#1f160d]'
+                        : 'bg-[#f0e5c8] text-[#382b1d] border-[#1f160d]/75 active:bg-[#c2ae7d]'
                     }`}
                   >
                     {active ? (
-                      <Check className="w-3.5 h-3.5 text-white" />
+                      <Check className="w-3.5 h-3.5 text-[#f7edd6]" />
                     ) : (
                       <span
                         className="w-2.5 h-2.5 rounded-xs shrink-0"
@@ -1931,7 +1932,7 @@ export function ExpenseModal({
               })}
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex gap-2">
+            <div className="pt-2 border-t border-[#1f160d]/25 flex gap-2">
               <input
                 type="text"
                 value={popoverNewTagName}
@@ -1944,13 +1945,13 @@ export function ExpenseModal({
                 }}
                 placeholder="새 태그 바로 추가"
                 maxLength={24}
-                className="flex-1 min-w-0 min-h-[42px] px-3 py-2 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none"
+                className="flex-1 min-w-0 min-h-[42px] px-3 py-2 text-xs text-[#1f160d] bg-[#f5ecd4] border border-[#1f160d]/75 rounded-lg focus:bg-[#faf4e3] focus:border-[#1f160d] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => handleAddInlineTagForRow(activePopoverRow.rowId)}
                 disabled={!popoverNewTagName.trim()}
-                className="min-h-[42px] px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 rounded-lg whitespace-nowrap"
+                className="min-h-[42px] px-4 py-2 text-xs font-medium text-[#382b1d] bg-[#dfd0a8] hover:bg-[#c2ae7d] disabled:opacity-40 rounded-lg whitespace-nowrap"
               >
                 추가
               </button>
@@ -1959,7 +1960,7 @@ export function ExpenseModal({
             <button
               type="button"
               onClick={() => setTagPopover(null)}
-              className="w-full min-h-[46px] py-2.5 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors"
+              className="w-full min-h-[46px] py-2.5 text-sm font-semibold text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] rounded-xl transition-colors"
             >
               선택 완료
             </button>
@@ -1968,16 +1969,16 @@ export function ExpenseModal({
           <div
             ref={desktopPopoverRef}
             style={{ top: tagPopover.top, left: tagPopover.left }}
-            className="hidden sm:block fixed z-60 w-[280px] bg-white border border-slate-200 rounded-xl shadow-xl p-3 space-y-2.5"
+            className="hidden sm:block fixed z-60 w-[280px] bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[6px_6px_0_0_#1f160d] p-3 space-y-2.5"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-800">
+              <span className="text-xs font-semibold text-[#2c2116]">
                 태그 선택 ({activePopoverRow.tagIds.length}개)
               </span>
               <button
                 type="button"
                 onClick={() => setTagPopover(null)}
-                className="text-xs text-slate-400 hover:text-slate-800"
+                className="text-xs text-[#5c4932] hover:text-[#1f160d]"
               >
                 완료
               </button>
@@ -1993,12 +1994,12 @@ export function ExpenseModal({
                     onClick={() => handleToggleRowTag(activePopoverRow.rowId, tag.id)}
                     className={`inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                        ? 'bg-[#2d5e34] text-[#f7edd6] border-[#1f160d]'
+                        : 'bg-[#f0e5c8] text-[#382b1d] border-[#1f160d]/75 hover:border-[#1f160d]'
                     }`}
                   >
                     {active ? (
-                      <Check className="w-3 h-3 text-white" />
+                      <Check className="w-3 h-3 text-[#f7edd6]" />
                     ) : (
                       <span
                         className="w-2 h-2 rounded-xs shrink-0"
@@ -2012,7 +2013,7 @@ export function ExpenseModal({
               })}
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex gap-1.5">
+            <div className="pt-2 border-t border-[#1f160d]/25 flex gap-1.5">
               <input
                 type="text"
                 value={popoverNewTagName}
@@ -2025,13 +2026,13 @@ export function ExpenseModal({
                 }}
                 placeholder="새 태그 바로 추가"
                 maxLength={24}
-                className="flex-1 min-w-0 px-2.5 py-1 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:border-blue-600 focus:outline-none"
+                className="flex-1 min-w-0 px-2.5 py-1 text-xs text-[#1f160d] bg-[#f5ecd4] border border-[#1f160d]/75 rounded-md focus:bg-[#faf4e3] focus:border-[#1f160d] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => handleAddInlineTagForRow(activePopoverRow.rowId)}
                 disabled={!popoverNewTagName.trim()}
-                className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 rounded-md whitespace-nowrap"
+                className="px-2.5 py-1 text-xs font-medium text-[#382b1d] bg-[#dfd0a8] hover:bg-[#c2ae7d] disabled:opacity-40 rounded-md whitespace-nowrap"
               >
                 추가
               </button>

@@ -84,16 +84,17 @@ export function Sidebar({
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-white border-r border-slate-200 w-64 select-none">
+    <div className="flex h-full flex-col bg-[#e7d8b4] border-r-2 border-[#1f160d] w-64 select-none">
       {/* Brand header - single element wordmark */}
-      <div className="h-16 px-6 flex items-center justify-between border-b border-slate-200 shrink-0">
+      <div className="relative h-16 px-6 flex items-center justify-between border-b border-[#1f160d]/75 shrink-0">
+        <div className="h-[6px] w-full reggae-stripe absolute inset-x-0 top-0 pointer-events-none" aria-hidden="true" />
         <button
           type="button"
           onClick={() => {
             onSelectTab('overview');
             onCloseMobile();
           }}
-          className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 text-left"
+          className="text-lg font-bold tracking-tight text-[#1f160d] whitespace-nowrap shrink-0 text-left"
         >
           지출장부
         </button>
@@ -101,7 +102,7 @@ export function Sidebar({
           type="button"
           onClick={onCloseMobile}
           aria-label="메뉴 닫기"
-          className="lg:hidden p-2 -mr-2 text-slate-500 hover:text-slate-900 rounded-md"
+          className="lg:hidden p-2 -mr-2 text-[#5c4932] hover:text-[#1f160d] rounded-md"
         >
           <X className="w-4 h-4" />
         </button>
@@ -122,11 +123,11 @@ export function Sidebar({
               }}
               className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
                 isActive
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-[#2d5e34] text-[#f7edd6]'
+                  : 'text-[#4b3b27] hover:bg-[#d6c598] hover:text-[#1f160d]'
               }`}
             >
-              <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+              <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#f7edd6]' : 'text-[#5c4932]'}`} />
               <span>{item.label}</span>
             </button>
           );
@@ -134,19 +135,19 @@ export function Sidebar({
       </nav>
 
       {/* Divider */}
-      <div className="mx-4 border-t border-slate-200" />
+      <div className="mx-4 border-t border-[#1f160d]/75" />
 
       {/* Registered Accounts Quick Filter List */}
       <div className="flex-1 overflow-y-auto px-3 py-4">
         <div className="flex items-center justify-between px-3 mb-2">
-          <span className="text-xs font-semibold text-slate-500">등록 통장</span>
+          <span className="text-xs font-semibold text-[#5c4932]">등록 통장</span>
           <button
             type="button"
             onClick={() => {
               onOpenNewAccount();
               onCloseMobile();
             }}
-            className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#7a5009] hover:text-[#633f06] whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>추가</span>
@@ -154,7 +155,7 @@ export function Sidebar({
         </div>
 
         {accounts.length === 0 ? (
-          <div className="px-3 py-4 text-xs text-slate-500">
+          <div className="px-3 py-4 text-xs text-[#5c4932]">
             등록된 통장이 없습니다.
           </div>
         ) : (
@@ -172,8 +173,8 @@ export function Sidebar({
                     }}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left transition-colors ${
                       isSelected
-                        ? 'bg-slate-100 text-slate-900 font-medium'
-                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                        ? 'bg-[#dfd0a8] text-[#1f160d] font-medium'
+                        : 'text-[#4b3b27] hover:bg-[#e8d9b5] hover:text-[#1f160d]'
                     }`}
                   >
                     <div className="min-w-0 flex items-center gap-2">
@@ -184,7 +185,7 @@ export function Sidebar({
                       />
                       <span className="text-xs truncate">{acc.name}</span>
                     </div>
-                    <span className="text-xs font-mono tabular-nums text-slate-500 shrink-0">
+                    <span className="text-xs font-mono tabular-nums text-[#5c4932] shrink-0">
                       {spent > 0 ? formatCompactKRW(spent) : '0원'}
                     </span>
                   </button>
@@ -196,23 +197,23 @@ export function Sidebar({
       </div>
 
       {/* Data Utilities Footer */}
-      <div className="p-4 border-t border-slate-200 space-y-2 shrink-0">
+      <div className="p-4 border-t border-[#1f160d]/75 space-y-2 shrink-0">
         <PWAInstallButton compact />
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={onExportJSON}
-            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium text-[#382b1d] bg-[#f5ecd4] hover:bg-[#d6c598] border border-[#1f160d]/75 rounded-md transition-colors whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5 text-slate-500" />
+            <Download className="w-3.5 h-3.5 text-[#5c4932]" />
             <span>백업 저장</span>
           </button>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium text-[#382b1d] bg-[#f5ecd4] hover:bg-[#d6c598] border border-[#1f160d]/75 rounded-md transition-colors whitespace-nowrap"
           >
-            <Upload className="w-3.5 h-3.5 text-slate-500" />
+            <Upload className="w-3.5 h-3.5 text-[#5c4932]" />
             <span>복원</span>
           </button>
           <input
@@ -223,11 +224,11 @@ export function Sidebar({
             className="hidden"
           />
         </div>
-        <div className="flex items-center justify-between pt-1 text-xs text-slate-500">
+        <div className="flex items-center justify-between pt-1 text-xs text-[#5c4932]">
           <button
             type="button"
             onClick={onClearExpenses}
-            className="inline-flex items-center gap-1 hover:text-red-600 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 hover:text-[#7a240c] transition-colors whitespace-nowrap"
           >
             <Trash2 className="w-3 h-3" />
             <span>내역 비우기</span>
@@ -235,14 +236,14 @@ export function Sidebar({
           <button
             type="button"
             onClick={onResetSample}
-            className="inline-flex items-center gap-1 hover:text-slate-900 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 hover:text-[#1f160d] transition-colors whitespace-nowrap"
           >
             <RotateCcw className="w-3 h-3" />
             <span>샘플 복구</span>
           </button>
         </div>
 
-        <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <div className="pt-3 mt-2 border-t border-[#1f160d]/25 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => {
@@ -251,10 +252,10 @@ export function Sidebar({
             }}
             className="min-w-0 text-left group"
           >
-            <div className="text-xs font-semibold text-slate-900 group-hover:text-blue-600 truncate">
+            <div className="text-xs font-semibold text-[#1f160d] group-hover:text-[#7a5009] truncate">
               {userName}
             </div>
-            <div className="text-xs font-mono text-slate-500 truncate">
+            <div className="text-xs font-mono text-[#5c4932] truncate">
               {userEmail}
             </div>
           </button>
@@ -263,7 +264,7 @@ export function Sidebar({
             onClick={onLogout}
             aria-label="로그아웃"
             title="로그아웃"
-            className="p-1.5 text-slate-400 hover:text-slate-900 rounded-md transition-colors shrink-0"
+            className="p-1.5 text-[#5c4932] hover:text-[#1f160d] rounded-md transition-colors shrink-0"
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -283,7 +284,7 @@ export function Sidebar({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/40"
+            className="fixed inset-0 bg-[#1f160d]/55"
             onClick={onCloseMobile}
             aria-hidden="true"
           />

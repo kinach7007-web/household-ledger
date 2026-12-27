@@ -64,25 +64,25 @@ export class ErrorBoundary extends React.Component<
     }
 
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <div className="min-h-screen bg-[#f5ecd4] flex items-center justify-center p-6">
+        <div className="w-full max-w-md bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-6 space-y-4">
           <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-[#962f12] shrink-0 mt-0.5" />
             <div className="space-y-1.5 min-w-0">
-              <h1 className="text-base font-semibold text-slate-900">
+              <h1 className="text-base font-semibold text-[#1f160d]">
                 {isQuotaError ? '사용량 한도 안내' : '화면을 표시하는 중 문제가 발생했습니다'}
               </h1>
-              <p className="text-xs text-slate-600 leading-relaxed break-words">
+              <p className="text-xs text-[#4b3b27] leading-relaxed break-words">
                 {friendlyDetail}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#1f160d]/25">
             <button
               type="button"
               onClick={this.handleReload}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28] rounded-lg transition-colors whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>새로고침</span>

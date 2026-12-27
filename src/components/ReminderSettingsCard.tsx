@@ -329,28 +329,28 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
   const browserPermission = supportsWebNotification() ? Notification.permission : 'unsupported';
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4 sm:space-y-5">
+    <section className="bg-[#f0e5c8] border-2 border-[#1f160d] rounded-xl shadow-[4px_4px_0_0_#1f160d] p-4 sm:p-6 space-y-4 sm:space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-            <Bell className="w-4 h-4 text-blue-600 shrink-0" />
+          <h3 className="text-sm font-semibold text-[#1f160d] flex items-center gap-2">
+            <Bell className="w-4 h-4 text-[#7a5009] shrink-0" />
             <span>정기 지출장부 작성 알림</span>
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#5c4932] mt-0.5">
             현재 설정:{' '}
             {saved.enabled ? (
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-[#2c2116]">
                 사용 중 · {getIntervalLabel(saved.intervalDays)}마다 ·{' '}
                 <span className="font-mono tabular-nums">{saved.time}</span>
               </span>
             ) : (
-              <span className="font-medium text-slate-600">알림 꺼짐</span>
+              <span className="font-medium text-[#4b3b27]">알림 꺼짐</span>
             )}
           </p>
         </div>
 
         <label className="inline-flex items-center gap-2 cursor-pointer select-none shrink-0">
-          <span className="text-xs font-medium text-slate-700">
+          <span className="text-xs font-medium text-[#382b1d]">
             {togglingEnabled ? '변경 중...' : saved.enabled ? '사용 중' : '꺼짐'}
           </span>
           <button
@@ -361,11 +361,11 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
             disabled={togglingEnabled || saving}
             onClick={() => void handleToggleEnabled()}
             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:opacity-60 ${
-              saved.enabled ? 'bg-blue-600' : 'bg-slate-300'
+              saved.enabled ? 'bg-[#2d5e34]' : 'bg-[#967e4f]'
             }`}
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+              className={`inline-block h-4 w-4 transform rounded-full bg-[#f0e5c8] transition-transform ${
                 saved.enabled ? 'translate-x-6' : 'translate-x-1'
               }`}
             />
@@ -374,29 +374,29 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
       </div>
 
       {/* Real last recorded expense status */}
-      <div className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+      <div className="px-3.5 py-2.5 bg-[#f5ecd4] border border-[#1f160d]/75 rounded-lg text-xs text-[#4b3b27] flex flex-wrap items-center justify-between gap-2">
         <span>
           최근 지출 기록일:{' '}
-          <strong className="font-mono text-slate-900">
+          <strong className="font-mono text-[#1f160d]">
             {status.lastDate ?? '기록 없음'}
           </strong>
           {status.daysSince !== null && (
-            <span className="ml-1.5 text-slate-500">
+            <span className="ml-1.5 text-[#5c4932]">
               ({status.daysSince === 0 ? '오늘 작성함' : `${status.daysSince}일 경과`})
             </span>
           )}
         </span>
-        <span className="font-mono text-xs text-slate-500">PC·휴대폰 계정 동기화</span>
+        <span className="font-mono text-xs text-[#5c4932]">PC·휴대폰 계정 동기화</span>
       </div>
 
       {errorMsg && (
-        <div className="px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
+        <div className="px-3.5 py-2.5 text-xs font-medium text-[#7a240c] bg-[#e2bfb1] border border-[#b83c18] rounded-lg flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
       {noticeMsg && (
-        <div className="px-3.5 py-2.5 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2">
+        <div className="px-3.5 py-2.5 text-xs font-medium text-[#18381d] bg-[#c8d8bd] border border-[#2d5e34] rounded-lg flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{noticeMsg}</span>
         </div>
@@ -407,8 +407,8 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Interval selector */}
           <div>
-            <span className="block text-xs font-medium text-slate-700 mb-1.5">알림 주기 수정</span>
-            <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-lg">
+            <span className="block text-xs font-medium text-[#382b1d] mb-1.5">알림 주기 수정</span>
+            <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#dfd0a8] rounded-lg">
               {INTERVAL_OPTIONS.map((opt) => {
                 const selected = intervalDays === opt.value;
                 return (
@@ -418,12 +418,12 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
                     onClick={() => setIntervalDays(opt.value)}
                     className={`min-h-[44px] py-2 px-2 rounded-md text-center transition-colors ${
                       selected
-                        ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                        : 'text-slate-600 hover:text-slate-900 font-medium'
+                        ? 'bg-[#d99f26] text-[#1f160d] font-semibold border border-[#1f160d] shadow-[1px_1px_0_0_#1f160d] font-semibold'
+                        : 'text-[#4b3b27] hover:text-[#1f160d] font-medium'
                     }`}
                   >
                     <div className="text-xs leading-tight">{opt.label}</div>
-                    <div className="text-xs text-slate-500 mt-0.5">{opt.sub}</div>
+                    <div className="text-xs text-[#5c4932] mt-0.5">{opt.sub}</div>
                   </button>
                 );
               })}
@@ -434,7 +434,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
           <div>
             <label
               htmlFor="reminder-time"
-              className="block text-xs font-medium text-slate-700 mb-1.5"
+              className="block text-xs font-medium text-[#382b1d] mb-1.5"
             >
               희망 알림 시간 (앱 열림 시 기준)
             </label>
@@ -443,7 +443,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
               type="time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:outline-none"
+              className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono text-[#1f160d] bg-[#f0e5c8] border border-[#1f160d] rounded-lg focus:border-[#1f160d] focus:outline-none"
             />
           </div>
         </div>
@@ -455,7 +455,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
                 type="button"
                 disabled={saving || togglingEnabled}
                 onClick={() => setConfirmCancelOpen(true)}
-                className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50 border border-red-200 rounded-lg transition-colors whitespace-nowrap"
+                className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 text-xs font-medium text-[#962f12] hover:text-[#7a240c] hover:bg-[#d5aa99] border border-[#b83c18] rounded-lg transition-colors whitespace-nowrap"
               >
                 알림 해지
               </button>
@@ -467,7 +467,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
               <button
                 type="button"
                 onClick={handleRevertSchedule}
-                className="min-h-[40px] px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg whitespace-nowrap"
+                className="min-h-[40px] px-3 py-2 text-xs font-medium text-[#4b3b27] hover:text-[#1f160d] rounded-lg whitespace-nowrap"
               >
                 되돌리기
               </button>
@@ -477,8 +477,8 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
               disabled={saving || !hasScheduleChanges}
               className={`flex-1 sm:flex-initial min-h-[40px] px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap disabled:opacity-45 ${
                 hasScheduleChanges
-                  ? 'text-white bg-blue-600 hover:bg-blue-700'
-                  : 'text-slate-600 bg-slate-100 border border-slate-200'
+                  ? 'text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28]'
+                  : 'text-[#4b3b27] bg-[#dfd0a8] border border-[#1f160d]/75'
               }`}
             >
               {saving ? '저장 중...' : hasScheduleChanges ? '변경 사항 저장' : '저장됨'}
@@ -489,12 +489,12 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
 
       {/* Inline Cancel Reminder Confirmation Panel */}
       {confirmCancelOpen && (
-        <div className="p-3.5 sm:p-4 bg-red-50/70 border border-red-200 rounded-xl space-y-3">
+        <div className="p-3.5 sm:p-4 bg-[#e2bfb1] border border-[#b83c18] rounded-xl space-y-3">
           <div className="space-y-1">
-            <h4 className="text-xs font-semibold text-red-900">
+            <h4 className="text-xs font-semibold text-[#7a240c]">
               정기 지출장부 알림을 해지할까요?
             </h4>
-            <p className="text-xs text-red-800/90 leading-relaxed">
+            <p className="text-xs text-[#7a240c] leading-relaxed">
               언제든지 위 스위치나 기기 등록 버튼으로 다시 설정할 수 있습니다.
             </p>
           </div>
@@ -504,7 +504,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
                 type="button"
                 disabled={saving}
                 onClick={() => void handleCancelReminder(false)}
-                className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 text-xs font-medium text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg whitespace-nowrap disabled:opacity-50"
+                className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 text-xs font-medium text-[#2c2116] bg-[#f0e5c8] hover:bg-[#e8d9b5] border border-[#1f160d] rounded-lg whitespace-nowrap disabled:opacity-50"
               >
                 알림만 끄기
               </button>
@@ -514,7 +514,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
                 type="button"
                 disabled={saving}
                 onClick={() => void handleCancelReminder(true)}
-                className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg whitespace-nowrap disabled:opacity-50"
+                className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 text-xs font-medium text-[#f7edd6] bg-[#b83c18] hover:bg-[#993012] rounded-lg whitespace-nowrap disabled:opacity-50"
               >
                 푸시 기기까지 전체 해지
               </button>
@@ -523,7 +523,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
               type="button"
               disabled={saving}
               onClick={() => setConfirmCancelOpen(false)}
-              className="w-full sm:w-auto min-h-[40px] px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 sm:ml-auto whitespace-nowrap"
+              className="w-full sm:w-auto min-h-[40px] px-3 py-2 text-xs font-medium text-[#4b3b27] hover:text-[#1f160d] sm:ml-auto whitespace-nowrap"
             >
               취소
             </button>
@@ -532,17 +532,17 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
       )}
 
       {/* PWA Install & Web Push Device Registration */}
-      <div className="pt-4 border-t border-slate-200 space-y-3">
+      <div className="pt-4 border-t border-[#1f160d]/75 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
-            <Smartphone className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+            <Smartphone className="w-4 h-4 text-[#7a5009] shrink-0 mt-0.5" />
             <div className="space-y-0.5 min-w-0">
-              <h4 className="text-xs font-semibold text-slate-900">
+              <h4 className="text-xs font-semibold text-[#1f160d]">
                 아이폰 · 안드로이드폰 푸시 알림
               </h4>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-[#4b3b27]">
                 등록된 기기{' '}
-                <strong className="font-mono text-slate-900">{deviceCount}대</strong>
+                <strong className="font-mono text-[#1f160d]">{deviceCount}대</strong>
               </p>
             </div>
           </div>
@@ -552,7 +552,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
 
         {/* Registered Devices List with Per-Device Removal */}
         {devices.length > 0 && (
-          <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 bg-slate-50/50">
+          <div className="border border-[#1f160d]/75 rounded-lg divide-y divide-[#1f160d]/20 bg-[#dfd0a8]">
             {devices.map((device) => {
               const isCurrent = currentSubId !== null && device.id === currentSubId;
               const isRemoving = removingDeviceId === device.id;
@@ -562,15 +562,15 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
                   className="px-3.5 py-2 flex items-center justify-between gap-2 text-xs"
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-medium text-slate-800 truncate">
+                    <span className="font-medium text-[#2c2116] truncate">
                       {device.deviceLabel}
                     </span>
                     {isCurrent && (
                       <>
-                        <span aria-hidden="true" className="text-slate-300">
+                        <span aria-hidden="true" className="text-[#725e43]">
                           ·
                         </span>
-                        <span className="text-blue-600 font-medium shrink-0">현재 기기</span>
+                        <span className="text-[#7a5009] font-medium shrink-0">현재 기기</span>
                       </>
                     )}
                   </div>
@@ -578,7 +578,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
                     type="button"
                     disabled={isRemoving || pushBusy}
                     onClick={() => void handleRemoveSingleDevice(device)}
-                    className="min-h-[34px] px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 border border-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+                    className="min-h-[34px] px-2.5 py-1 text-xs font-medium text-[#4b3b27] hover:text-[#7a240c] hover:bg-[#d5aa99] border border-[#1f160d]/75 rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
                   >
                     {isRemoving ? '해제 중...' : '해제'}
                   </button>
@@ -587,17 +587,17 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
             })}
 
             {devices.length >= 2 && (
-              <div className="px-3.5 py-2 bg-white flex flex-wrap items-center justify-between gap-2">
+              <div className="px-3.5 py-2 bg-[#f0e5c8] flex flex-wrap items-center justify-between gap-2">
                 {confirmClearDevicesOpen ? (
                   <>
-                    <span className="text-xs text-red-700 font-medium">
+                    <span className="text-xs text-[#7a240c] font-medium">
                       등록된 {devices.length}대를 모두 해제할까요?
                     </span>
                     <div className="inline-flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setConfirmClearDevicesOpen(false)}
-                        className="px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900"
+                        className="px-2.5 py-1 text-xs font-medium text-[#4b3b27] hover:text-[#1f160d]"
                       >
                         취소
                       </button>
@@ -605,7 +605,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
                         type="button"
                         disabled={pushBusy}
                         onClick={() => void handleRemoveAllDevices()}
-                        className="px-2.5 py-1 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-md disabled:opacity-50"
+                        className="px-2.5 py-1 text-xs font-medium text-[#f7edd6] bg-[#b83c18] hover:bg-[#993012] rounded-md disabled:opacity-50"
                       >
                         전체 해제
                       </button>
@@ -616,7 +616,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
                     type="button"
                     disabled={pushBusy}
                     onClick={() => setConfirmClearDevicesOpen(true)}
-                    className="text-xs font-medium text-red-600 hover:text-red-700 ml-auto"
+                    className="text-xs font-medium text-[#962f12] hover:text-[#7a240c] ml-auto"
                   >
                     전체 기기 해제
                   </button>
@@ -627,7 +627,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
         )}
 
         {isIOS && !isStandalone && (
-          <div className="px-3.5 py-2.5 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg leading-relaxed">
+          <div className="px-3.5 py-2.5 text-xs text-[#4a2f04] bg-[#e7d192] border border-[#1f160d] rounded-lg leading-relaxed">
             <strong>아이폰 필수 안내:</strong> iOS 16.4 이상에서 Safari 하단{' '}
             <strong>공유 → 홈 화면에 추가</strong>로 앱을 설치한 뒤, 홈 화면 아이콘으로 열어야
             푸시 알림을 켤 수 있습니다.
@@ -635,7 +635,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
         )}
 
         {!pushKeyConfigured && (
-          <div className="px-3.5 py-2.5 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg leading-relaxed">
+          <div className="px-3.5 py-2.5 text-xs text-[#4b3b27] bg-[#f5ecd4] border border-[#1f160d]/75 rounded-lg leading-relaxed">
             서버 푸시 발송 키(<code>VITE_WEB_PUSH_PUBLIC_KEY</code>)가 아직 연결되지 않은
             미리보기 상태입니다. GitHub → Vercel 배포 후 환경변수를 등록하면 실제 잠금화면 푸시
             알림이 동작합니다. (Vercel 무료 Cron 기본 발송: 매일 오후 9시 KST)
@@ -646,8 +646,8 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
           <div
             className={`px-3.5 py-2.5 text-xs font-medium rounded-lg border flex items-start gap-2 ${
               pushMessage.type === 'ok'
-                ? 'text-emerald-800 bg-emerald-50 border-emerald-200'
-                : 'text-red-700 bg-red-50 border-red-200'
+                ? 'text-[#18381d] bg-[#c8d8bd] border-[#2d5e34]'
+                : 'text-[#7a240c] bg-[#e2bfb1] border-[#b83c18]'
             }`}
           >
             {pushMessage.type === 'ok' ? (
@@ -666,8 +666,8 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
             onClick={() => void handleToggleDevicePush()}
             className={`w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 ${
               isSubscribed
-                ? 'text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300'
-                : 'text-white bg-blue-600 hover:bg-blue-700'
+                ? 'text-[#382b1d] bg-[#dfd0a8] hover:bg-[#c2ae7d] border border-[#1f160d]'
+                : 'text-[#f7edd6] bg-[#2d5e34] hover:bg-[#234a28]'
             }`}
           >
             {isSubscribed ? (
@@ -687,9 +687,9 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
             type="button"
             disabled={testingPush || deviceCount === 0}
             onClick={() => void handleSendTestPush()}
-            className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#382b1d] bg-[#f0e5c8] hover:bg-[#e8d9b5] border border-[#1f160d] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
           >
-            <Send className="w-3.5 h-3.5 text-slate-500" />
+            <Send className="w-3.5 h-3.5 text-[#5c4932]" />
             <span>{testingPush ? '발송 중...' : '테스트 푸시 보내기'}</span>
           </button>
 
@@ -697,7 +697,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
             <button
               type="button"
               onClick={handleForegroundTest}
-              className="px-3 py-2 text-xs font-medium text-slate-500 hover:text-slate-900 whitespace-nowrap"
+              className="px-3 py-2 text-xs font-medium text-[#5c4932] hover:text-[#1f160d] whitespace-nowrap"
             >
               현재 브라우저 알림 테스트
             </button>
