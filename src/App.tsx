@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Ban,
   Bell,
+  Camera,
   ChevronLeft,
   ChevronRight,
   Landmark,
@@ -105,6 +106,8 @@ export default function App() {
   const [expenseDefaultAccountId, setExpenseDefaultAccountId] = useState<string | undefined>(
     undefined
   );
+  const [initialPhotoFiles, setInitialPhotoFiles] = useState<File[] | null>(null);
+  const quickPhotoInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<BankAccount | null>(null);
@@ -292,6 +295,21 @@ export default function App() {
   const openNewExpenseModal = (defaultAccId?: string) => {
     setEditingExpense(null);
     setExpenseDefaultAccountId(defaultAccId);
+    setInitialPhotoFiles(null);
+    setExpenseModalOpen(true);
+  };
+
+  const handleTriggerQuickPhoto = () => {
+    quickPhotoInputRef.current?.click();
+  };
+
+  const handleQuickPhotoSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (files.length === 0) return;
+    setEditingExpense(null);
+    setExpenseDefaultAccountId(undefined);
+    setInitialPhotoFiles(files);
     setExpenseModalOpen(true);
   };
 
@@ -479,13 +497,13 @@ export default function App() {
       {/* Main Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar Contract: Breadcrumb on left, 1 primary CTA on right */}
-        <header className="h-14 sm:h-16 bg-white border-b border-slate-200 px-3.5 sm:px-8 flex items-center justify-between gap-3 sticky top-0 z-30">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="h-12 sm:h-16 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-3.5 sm:px-8 flex items-center justify-between gap-3 sticky top-0 z-30">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="메뉴 열기"
-              className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900 rounded-md"
+              className="lg:hidden min-w-[40px] min-h-[40px] -ml-2 flex items-center justify-center text-slate-600 hover:text-slate-900 rounded-lg"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -522,7 +540,11 @@ export default function App() {
           <button
             type="button"
             onClick={() => openNewExpenseModal()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className={`${
+              effectiveTab === 'account' || effectiveTab === 'admin'
+                ? 'inline-flex'
+                : 'hidden lg:inline-flex'
+            } items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0`}
           >
             <Plus className="w-4 h-4" />
             <span>지출 기록</span>
@@ -530,7 +552,7 @@ export default function App() {
         </header>
 
         {/* Main Content Canvas */}
-        <main className="flex-1 w-full max-w-[1240px] mx-auto px-3.5 sm:px-8 pt-4 sm:py-6 pb-24 lg:pb-6 space-y-4 sm:space-y-6">
+        <main className="flex-1 w-full max-w-[1240px] mx-auto px-3.5 sm:px-8 pt-3 sm:py-6 pb-32 lg:pb-6 space-y-3.5 sm:space-y-6">
           {/* Legacy Browser Data Migration Banner */}
           {store.legacyBackup && effectiveTab !== 'account' && effectiveTab !== 'admin' && (
             <div className="bg-white border border-blue-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
@@ -611,8 +633,12 @@ export default function App() {
             )}
 
           {/* Workspace Period Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
+          <div
+            className={`flex flex-wrap items-center justify-between gap-3 sm:gap-4 ${
+              effectiveTab === 'account' || effectiveTab === 'admin' ? 'hidden sm:flex' : ''
+            }`}
+          >
+            <div className="hidden sm:block">
               <h1 className="text-xl font-bold tracking-tight text-slate-900">
                 {TAB_LABELS[effectiveTab]}
               </h1>
@@ -781,6 +807,16 @@ export default function App() {
         </main>
       </div>
 
+      {/* Hidden Synchronous Photo Input for Mobile Thumb-Zone Shortcut */}
+      <input
+        ref={quickPhotoInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={handleQuickPhotoSelected}
+        className="hidden"
+      />
+
       {/* Expense Modal */}
       <ExpenseModal
         isOpen={expenseModalOpen}
@@ -789,9 +825,12 @@ export default function App() {
         tags={store.tags}
         existingExpenses={store.expenses}
         defaultAccountId={expenseDefaultAccountId}
+        initialPhotoFiles={initialPhotoFiles}
+        onConsumeInitialPhotos={() => setInitialPhotoFiles(null)}
         onClose={() => {
           setExpenseModalOpen(false);
           setEditingExpense(null);
+          setInitialPhotoFiles(null);
         }}
         onSave={(payload, editingId) => {
           void handleSaveExpense(payload, editingId);
@@ -889,6 +928,28 @@ export default function App() {
         </div>
       )}
 
+      {/* Mobile Thumb-Zone Quick Actions (Photo Auto-Fill + Direct Record) */}
+      {effectiveTab !== 'account' && effectiveTab !== 'admin' && !expenseModalOpen && (
+        <div className="lg:hidden fixed right-3.5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleTriggerQuickPhoto}
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2.5 text-xs font-semibold text-slate-900 bg-white border border-slate-200 rounded-full shadow-md active:scale-[0.98] transition-transform whitespace-nowrap"
+          >
+            <Camera className="w-4 h-4 text-blue-600 shrink-0" />
+            <span>사진 입력</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openNewExpenseModal()}
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-full shadow-md active:scale-[0.98] transition-transform whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>기록</span>
+          </button>
+        </div>
+      )}
+
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="모바일 하단 메뉴"
@@ -923,7 +984,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 rounded-lg shadow-md text-center sm:text-left"
+          className="fixed bottom-[calc(7.5rem+env(safe-area-inset-bottom))] lg:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 rounded-lg shadow-md text-center sm:text-left"
         >
           {toastMessage}
         </div>

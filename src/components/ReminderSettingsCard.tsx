@@ -19,10 +19,13 @@ import {
 } from '../utils/reminder';
 import {
   getCurrentPushSubscription,
+  getCurrentPushSubscriptionId,
   getWebPushPublicKey,
   isIOSDevice,
   isPushSupported,
   isStandalonePWA,
+  removeAllPushDevices,
+  removePushDevice,
   requestTestPush,
   subscribeThisDevice,
   unsubscribeThisDevice,
@@ -32,6 +35,11 @@ import { PWAInstallButton } from './PWAInstallButton';
 interface ReminderSettingsCardProps {
   expenses: ExpenseItem[];
   onShowToast: (msg: string) => void;
+}
+
+interface PushDeviceItem {
+  id: string;
+  deviceLabel: string;
 }
 
 const INTERVAL_OPTIONS: { value: ReminderInterval; label: string; sub: string }[] = [
@@ -44,10 +52,12 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
   const { user, profile, updateReminderSettings } = useAuth();
   const saved = profile?.reminderSettings ?? DEFAULT_REMINDER_SETTINGS;
 
-  const [enabled, setEnabled] = useState(saved.enabled);
   const [intervalDays, setIntervalDays] = useState<ReminderInterval>(saved.intervalDays);
   const [time, setTime] = useState(saved.time);
   const [saving, setSaving] = useState(false);
+  const [togglingEnabled, setTogglingEnabled] = useState(false);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [confirmClearDevicesOpen, setConfirmClearDevicesOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [noticeMsg, setNoticeMsg] = useState('');
 
@@ -58,25 +68,29 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
   const isStandalone = isStandalonePWA();
 
   const [isSubscribed, setIsSubscribed] = useState(false);
-  const [deviceCount, setDeviceCount] = useState(0);
-  const [deviceLabels, setDeviceLabels] = useState<string[]>([]);
+  const [currentSubId, setCurrentSubId] = useState<string | null>(null);
+  const [devices, setDevices] = useState<PushDeviceItem[]>([]);
+  const [removingDeviceId, setRemovingDeviceId] = useState<string | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
   const [testingPush, setTestingPush] = useState(false);
   const [pushMessage, setPushMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Sync draft when profile loads/updates from another device
   useEffect(() => {
-    setEnabled(saved.enabled);
     setIntervalDays(saved.intervalDays);
     setTime(saved.time);
-  }, [saved.enabled, saved.intervalDays, saved.time]);
+  }, [saved.intervalDays, saved.time]);
 
   // Check if this browser/device currently has an active push subscription
   useEffect(() => {
     let active = true;
-    void getCurrentPushSubscription().then((sub) => {
-      if (active) setIsSubscribed(Boolean(sub));
-    });
+    void Promise.all([getCurrentPushSubscription(), getCurrentPushSubscriptionId()]).then(
+      ([sub, subId]) => {
+        if (!active) return;
+        setIsSubscribed(Boolean(sub));
+        setCurrentSubId(subId);
+      }
+    );
     return () => {
       active = false;
     };
@@ -89,27 +103,56 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
     const unsubscribe = onSnapshot(
       q,
       (snap) => {
-        setDeviceCount(snap.size);
-        const labels: string[] = [];
+        const list: PushDeviceItem[] = [];
         snap.forEach((docSnap) => {
           const d = docSnap.data();
-          if (typeof d.deviceLabel === 'string' && d.deviceLabel.trim()) {
-            labels.push(d.deviceLabel.trim());
-          }
+          const label =
+            typeof d.deviceLabel === 'string' && d.deviceLabel.trim()
+              ? d.deviceLabel.trim()
+              : '등록된 기기';
+          list.push({ id: docSnap.id, deviceLabel: label });
         });
-        setDeviceLabels(labels);
+        setDevices(list);
       },
       () => {
-        setDeviceCount(0);
-        setDeviceLabels([]);
+        setDevices([]);
       }
     );
     return unsubscribe;
   }, [user?.uid]);
 
   const status = getReminderStatus(profile?.reminderSettings, expenses);
+  const deviceCount = devices.length;
+  const hasScheduleChanges = intervalDays !== saved.intervalDays || time !== saved.time;
+  const canCancelReminder = saved.enabled || deviceCount > 0 || isSubscribed;
 
-  const handleSave = async (e: React.FormEvent) => {
+  // Toggle enabled/disabled immediately so users never forget a second Save click
+  const handleToggleEnabled = async () => {
+    setErrorMsg('');
+    setNoticeMsg('');
+    const nextEnabled = !saved.enabled;
+    setTogglingEnabled(true);
+    try {
+      await updateReminderSettings({
+        enabled: nextEnabled,
+        intervalDays: saved.intervalDays,
+        time: saved.time,
+      });
+      setConfirmCancelOpen(false);
+      setNoticeMsg(
+        nextEnabled
+          ? `${getIntervalLabel(saved.intervalDays)} · ${saved.time} 작성 알림을 켰습니다.`
+          : '정기 작성 알림을 껐습니다.'
+      );
+      onShowToast(nextEnabled ? '정기 알림을 켰습니다.' : '정기 알림을 껐습니다.');
+    } catch {
+      setErrorMsg('알림 상태 변경에 실패했습니다. 다시 시도해 주세요.');
+    } finally {
+      setTogglingEnabled(false);
+    }
+  };
+
+  const handleSaveSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     setNoticeMsg('');
@@ -122,18 +165,57 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
     setSaving(true);
     try {
       await updateReminderSettings({
-        enabled,
+        enabled: saved.enabled,
         intervalDays,
         time,
       });
       setNoticeMsg(
-        enabled
-          ? `${getIntervalLabel(intervalDays)} · ${time} 작성 알림을 저장했습니다.`
-          : '정기 작성 알림을 껐습니다.'
+        saved.enabled
+          ? `알림 주기를 ${getIntervalLabel(intervalDays)} · ${time}(으)로 수정했습니다.`
+          : `주기를 ${getIntervalLabel(intervalDays)} · ${time}(으)로 저장했습니다. 필요할 때 위 스위치를 켜 주세요.`
       );
-      onShowToast('알림 설정을 저장했습니다.');
+      onShowToast('알림 주기·시간을 저장했습니다.');
     } catch {
       setErrorMsg('알림 설정 저장에 실패했습니다. 다시 시도해 주세요.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRevertSchedule = () => {
+    setIntervalDays(saved.intervalDays);
+    setTime(saved.time);
+    setErrorMsg('');
+  };
+
+  const handleCancelReminder = async (alsoRemovePushDevices: boolean) => {
+    if (!user?.uid) return;
+    setErrorMsg('');
+    setNoticeMsg('');
+    setPushMessage(null);
+    setSaving(true);
+    try {
+      await updateReminderSettings({
+        enabled: false,
+        intervalDays: saved.intervalDays,
+        time: saved.time,
+      });
+      if (alsoRemovePushDevices && (devices.length > 0 || isSubscribed)) {
+        await removeAllPushDevices(
+          user.uid,
+          devices.map((d) => d.id)
+        );
+        setIsSubscribed(false);
+        setCurrentSubId(null);
+        setNoticeMsg('정기 알림을 해지하고 등록된 모든 기기의 푸시 알림을 해제했습니다.');
+        onShowToast('알림과 푸시 기기를 모두 해지했습니다.');
+      } else {
+        setNoticeMsg('정기 작성 알림을 해지했습니다. (기기 푸시 등록은 유지됨)');
+        onShowToast('정기 작성 알림을 해지했습니다.');
+      }
+      setConfirmCancelOpen(false);
+    } catch {
+      setErrorMsg('알림 해지 처리 중 오류가 발생했습니다. 다시 시도해 주세요.');
     } finally {
       setSaving(false);
     }
@@ -147,12 +229,15 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
       if (isSubscribed) {
         await unsubscribeThisDevice(user.uid);
         setIsSubscribed(false);
+        setCurrentSubId(null);
         setPushMessage({ type: 'ok', text: '이 기기의 푸시 알림을 해제했습니다.' });
         onShowToast('이 기기의 푸시 알림을 해제했습니다.');
       } else {
         const result = await subscribeThisDevice(user.uid);
         if (result.ok) {
+          const newSubId = await getCurrentPushSubscriptionId();
           setIsSubscribed(true);
+          setCurrentSubId(newSubId);
           setPushMessage({ type: 'ok', text: '이 기기에 푸시 알림을 등록했습니다.' });
           onShowToast('푸시 알림 기기를 등록했습니다.');
         } else {
@@ -164,6 +249,50 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
       }
     } catch {
       setPushMessage({ type: 'err', text: '푸시 알림 처리 중 오류가 발생했습니다.' });
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleRemoveSingleDevice = async (device: PushDeviceItem) => {
+    if (!user?.uid) return;
+    const isCurrent = currentSubId !== null && device.id === currentSubId;
+    setPushMessage(null);
+    setRemovingDeviceId(device.id);
+    try {
+      await removePushDevice(user.uid, device.id, isCurrent);
+      if (isCurrent) {
+        setIsSubscribed(false);
+        setCurrentSubId(null);
+      }
+      setPushMessage({
+        type: 'ok',
+        text: `'${device.deviceLabel}' 기기의 푸시 알림을 해제했습니다.`,
+      });
+      onShowToast('기기의 푸시 알림을 해제했습니다.');
+    } catch {
+      setPushMessage({ type: 'err', text: '기기 해제 중 오류가 발생했습니다.' });
+    } finally {
+      setRemovingDeviceId(null);
+    }
+  };
+
+  const handleRemoveAllDevices = async () => {
+    if (!user?.uid) return;
+    setPushMessage(null);
+    setPushBusy(true);
+    try {
+      await removeAllPushDevices(
+        user.uid,
+        devices.map((d) => d.id)
+      );
+      setIsSubscribed(false);
+      setCurrentSubId(null);
+      setConfirmClearDevicesOpen(false);
+      setPushMessage({ type: 'ok', text: '등록된 모든 기기의 푸시 알림을 해제했습니다.' });
+      onShowToast('전체 기기 푸시 알림을 해제했습니다.');
+    } catch {
+      setPushMessage({ type: 'err', text: '전체 기기 해제 중 오류가 발생했습니다.' });
     } finally {
       setPushBusy(false);
     }
@@ -189,7 +318,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
     if (!supportsWebNotification() || Notification.permission !== 'granted') return;
     try {
       new Notification('지출장부 작성 알림 테스트', {
-        body: `${getIntervalLabel(intervalDays)} · ${time}에 지출장부 작성을 알려드립니다.`,
+        body: `${getIntervalLabel(saved.intervalDays)} · ${saved.time}에 지출장부 작성을 알려드립니다.`,
       });
       onShowToast('브라우저 테스트 알림을 보냈습니다.');
     } catch {
@@ -202,33 +331,42 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
   return (
     <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4 sm:space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-            <Bell className="w-4 h-4 text-blue-600" />
+            <Bell className="w-4 h-4 text-blue-600 shrink-0" />
             <span>정기 지출장부 작성 알림</span>
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            설정한 주기(1일·3일·일주일) 동안 기록이 없으면 앱 배너와 휴대폰 푸시 알림으로
-            알려드립니다.
+            현재 설정:{' '}
+            {saved.enabled ? (
+              <span className="font-semibold text-slate-800">
+                사용 중 · {getIntervalLabel(saved.intervalDays)}마다 ·{' '}
+                <span className="font-mono tabular-nums">{saved.time}</span>
+              </span>
+            ) : (
+              <span className="font-medium text-slate-600">알림 꺼짐</span>
+            )}
           </p>
         </div>
 
         <label className="inline-flex items-center gap-2 cursor-pointer select-none shrink-0">
           <span className="text-xs font-medium text-slate-700">
-            {enabled ? '사용 중' : '꺼짐'}
+            {togglingEnabled ? '변경 중...' : saved.enabled ? '사용 중' : '꺼짐'}
           </span>
           <button
             type="button"
             role="switch"
-            aria-checked={enabled}
-            onClick={() => setEnabled((prev) => !prev)}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              enabled ? 'bg-blue-600' : 'bg-slate-300'
+            aria-checked={saved.enabled}
+            aria-label="정기 작성 알림 켜기/끄기"
+            disabled={togglingEnabled || saving}
+            onClick={() => void handleToggleEnabled()}
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:opacity-60 ${
+              saved.enabled ? 'bg-blue-600' : 'bg-slate-300'
             }`}
           >
             <span
               className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                enabled ? 'translate-x-6' : 'translate-x-1'
+                saved.enabled ? 'translate-x-6' : 'translate-x-1'
               }`}
             />
           </button>
@@ -264,11 +402,12 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
         </div>
       )}
 
-      <form onSubmit={handleSave} className="space-y-4">
+      {/* Period & Time Modification Form */}
+      <form onSubmit={(e) => void handleSaveSchedule(e)} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Interval selector */}
           <div>
-            <span className="block text-xs font-medium text-slate-700 mb-1.5">알림 주기</span>
+            <span className="block text-xs font-medium text-slate-700 mb-1.5">알림 주기 수정</span>
             <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-lg">
               {INTERVAL_OPTIONS.map((opt) => {
                 const selected = intervalDays === opt.value;
@@ -277,7 +416,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
                     key={opt.value}
                     type="button"
                     onClick={() => setIntervalDays(opt.value)}
-                    className={`py-2 px-2 rounded-md text-center transition-colors ${
+                    className={`min-h-[44px] py-2 px-2 rounded-md text-center transition-colors ${
                       selected
                         ? 'bg-white text-slate-900 shadow-xs font-semibold'
                         : 'text-slate-600 hover:text-slate-900 font-medium'
@@ -304,21 +443,93 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
               type="time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm font-mono text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:outline-none"
+              className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:outline-none"
             />
           </div>
         </div>
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={saving}
-            className="w-full sm:w-auto px-4 py-2.5 sm:py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
-          >
-            {saving ? '저장 중...' : '알림 설정 저장'}
-          </button>
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center gap-2">
+            {canCancelReminder && !confirmCancelOpen && (
+              <button
+                type="button"
+                disabled={saving || togglingEnabled}
+                onClick={() => setConfirmCancelOpen(true)}
+                className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50 border border-red-200 rounded-lg transition-colors whitespace-nowrap"
+              >
+                알림 해지
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {hasScheduleChanges && (
+              <button
+                type="button"
+                onClick={handleRevertSchedule}
+                className="min-h-[40px] px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg whitespace-nowrap"
+              >
+                되돌리기
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={saving || !hasScheduleChanges}
+              className={`flex-1 sm:flex-initial min-h-[40px] px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap disabled:opacity-45 ${
+                hasScheduleChanges
+                  ? 'text-white bg-blue-600 hover:bg-blue-700'
+                  : 'text-slate-600 bg-slate-100 border border-slate-200'
+              }`}
+            >
+              {saving ? '저장 중...' : hasScheduleChanges ? '변경 사항 저장' : '저장됨'}
+            </button>
+          </div>
         </div>
       </form>
+
+      {/* Inline Cancel Reminder Confirmation Panel */}
+      {confirmCancelOpen && (
+        <div className="p-3.5 sm:p-4 bg-red-50/70 border border-red-200 rounded-xl space-y-3">
+          <div className="space-y-1">
+            <h4 className="text-xs font-semibold text-red-900">
+              정기 지출장부 알림을 해지할까요?
+            </h4>
+            <p className="text-xs text-red-800/90 leading-relaxed">
+              언제든지 위 스위치나 기기 등록 버튼으로 다시 설정할 수 있습니다.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            {saved.enabled && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleCancelReminder(false)}
+                className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 text-xs font-medium text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg whitespace-nowrap disabled:opacity-50"
+              >
+                알림만 끄기
+              </button>
+            )}
+            {(deviceCount > 0 || isSubscribed) && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleCancelReminder(true)}
+                className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg whitespace-nowrap disabled:opacity-50"
+              >
+                푸시 기기까지 전체 해지
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setConfirmCancelOpen(false)}
+              className="w-full sm:w-auto min-h-[40px] px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 sm:ml-auto whitespace-nowrap"
+            >
+              취소
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* PWA Install & Web Push Device Registration */}
       <div className="pt-4 border-t border-slate-200 space-y-3">
@@ -329,18 +540,91 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
               <h4 className="text-xs font-semibold text-slate-900">
                 아이폰 · 안드로이드폰 푸시 알림
               </h4>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                등록된 기기:{' '}
+              <p className="text-xs text-slate-600">
+                등록된 기기{' '}
                 <strong className="font-mono text-slate-900">{deviceCount}대</strong>
-                {deviceLabels.length > 0 && (
-                  <span className="text-slate-500"> ({deviceLabels.join(', ')})</span>
-                )}
               </p>
             </div>
           </div>
 
           <PWAInstallButton />
         </div>
+
+        {/* Registered Devices List with Per-Device Removal */}
+        {devices.length > 0 && (
+          <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 bg-slate-50/50">
+            {devices.map((device) => {
+              const isCurrent = currentSubId !== null && device.id === currentSubId;
+              const isRemoving = removingDeviceId === device.id;
+              return (
+                <div
+                  key={device.id}
+                  className="px-3.5 py-2 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-medium text-slate-800 truncate">
+                      {device.deviceLabel}
+                    </span>
+                    {isCurrent && (
+                      <>
+                        <span aria-hidden="true" className="text-slate-300">
+                          ·
+                        </span>
+                        <span className="text-blue-600 font-medium shrink-0">현재 기기</span>
+                      </>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isRemoving || pushBusy}
+                    onClick={() => void handleRemoveSingleDevice(device)}
+                    className="min-h-[34px] px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 border border-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+                  >
+                    {isRemoving ? '해제 중...' : '해제'}
+                  </button>
+                </div>
+              );
+            })}
+
+            {devices.length >= 2 && (
+              <div className="px-3.5 py-2 bg-white flex flex-wrap items-center justify-between gap-2">
+                {confirmClearDevicesOpen ? (
+                  <>
+                    <span className="text-xs text-red-700 font-medium">
+                      등록된 {devices.length}대를 모두 해제할까요?
+                    </span>
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearDevicesOpen(false)}
+                        className="px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900"
+                      >
+                        취소
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pushBusy}
+                        onClick={() => void handleRemoveAllDevices()}
+                        className="px-2.5 py-1 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-md disabled:opacity-50"
+                      >
+                        전체 해제
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={pushBusy}
+                    onClick={() => setConfirmClearDevicesOpen(true)}
+                    className="text-xs font-medium text-red-600 hover:text-red-700 ml-auto"
+                  >
+                    전체 기기 해제
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {isIOS && !isStandalone && (
           <div className="px-3.5 py-2.5 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg leading-relaxed">
@@ -380,7 +664,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
             type="button"
             disabled={pushBusy || (!pushSupported && !isIOS)}
             onClick={() => void handleToggleDevicePush()}
-            className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 ${
+            className={`w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 ${
               isSubscribed
                 ? 'text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300'
                 : 'text-white bg-blue-600 hover:bg-blue-700'
@@ -403,7 +687,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
             type="button"
             disabled={testingPush || deviceCount === 0}
             onClick={() => void handleSendTestPush()}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
           >
             <Send className="w-3.5 h-3.5 text-slate-500" />
             <span>{testingPush ? '발송 중...' : '테스트 푸시 보내기'}</span>

@@ -172,6 +172,45 @@ export async function unsubscribeThisDevice(uid: string): Promise<void> {
   }
 }
 
+export async function getCurrentPushSubscriptionId(): Promise<string | null> {
+  const sub = await getCurrentPushSubscription();
+  if (!sub?.endpoint) return null;
+  try {
+    return await endpointToSubId(sub.endpoint);
+  } catch {
+    return null;
+  }
+}
+
+export async function removePushDevice(
+  uid: string,
+  subId: string,
+  isCurrentDevice: boolean
+): Promise<void> {
+  if (isCurrentDevice) {
+    const sub = await getCurrentPushSubscription();
+    if (sub) {
+      await sub.unsubscribe().catch(() => undefined);
+    }
+  }
+  const path = `users/${uid}/pushSubscriptions/${subId}`;
+  try {
+    await deleteDoc(doc(db, 'users', uid, 'pushSubscriptions', subId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function removeAllPushDevices(uid: string, subIds: string[]): Promise<void> {
+  const sub = await getCurrentPushSubscription();
+  if (sub) {
+    await sub.unsubscribe().catch(() => undefined);
+  }
+  await Promise.all(
+    subIds.map((subId) => deleteDoc(doc(db, 'users', uid, 'pushSubscriptions', subId)))
+  );
+}
+
 export async function requestTestPush(idToken: string): Promise<{
   ok: boolean;
   message: string;

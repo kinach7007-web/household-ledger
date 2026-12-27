@@ -10,6 +10,9 @@ import {
   Camera,
   Loader2,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { BankAccount, ExpenseItem, ExpenseTag, ExpenseType } from '../types/ledger';
@@ -24,6 +27,8 @@ interface ExpenseModalProps {
   tags: ExpenseTag[];
   existingExpenses?: ExpenseItem[];
   defaultAccountId?: string;
+  initialPhotoFiles?: File[] | null;
+  onConsumeInitialPhotos?: () => void;
   onClose: () => void;
   onSave: (payload: Omit<ExpenseItem, 'id' | 'createdAt'>, editingId?: string) => void;
   onSaveBatch: (payloads: Omit<ExpenseItem, 'id' | 'createdAt'>[]) => void;
@@ -123,6 +128,8 @@ export function ExpenseModal({
   tags,
   existingExpenses = [],
   defaultAccountId,
+  initialPhotoFiles = null,
+  onConsumeInitialPhotos,
   onClose,
   onSave,
   onSaveBatch,
@@ -159,8 +166,15 @@ export function ExpenseModal({
   const [scanNotice, setScanNotice] = useState('');
   const [scanError, setScanError] = useState('');
 
+  // Mobile-specific progressive disclosure state
+  const [mobileDefaultsOpen, setMobileDefaultsOpen] = useState(false);
+  const [expandedRowIds, setExpandedRowIds] = useState<Set<string>>(() => new Set());
+
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const desktopPopoverRef = useRef<HTMLDivElement | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const batchScrollRef = useRef<HTMLDivElement | null>(null);
+  const processedInitialPhotosRef = useRef<File[] | null>(null);
   const tagMap = useMemo(() => new Map(tags.map((t) => [t.id, t])), [tags]);
 
   // Reset form states when modal opens
@@ -211,6 +225,9 @@ export function ExpenseModal({
     setScanProgress('');
     setScanNotice('');
     setScanError('');
+    setMobileDefaultsOpen(false);
+    setExpandedRowIds(new Set());
+    processedInitialPhotosRef.current = null;
   }, [isOpen, editingExpense, defaultAccountId]);
 
   // Keep newly added account selected if user opens AccountModal from here
@@ -248,7 +265,10 @@ export function ExpenseModal({
   useEffect(() => {
     if (!tagPopover) return;
     const handleMouseDown = (e: MouseEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const inMobile = popoverRef.current?.contains(target) ?? false;
+      const inDesktop = desktopPopoverRef.current?.contains(target) ?? false;
+      if (!inMobile && !inDesktop) {
         setTagPopover(null);
       }
     };
@@ -497,9 +517,19 @@ export function ExpenseModal({
     photoInputRef.current?.click();
   };
 
-  const handlePhotoFilesChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const fileList = Array.from(e.target.files ?? []);
-    e.target.value = '';
+  const toggleExpandedRow = (rowId: string) => {
+    setExpandedRowIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(rowId)) {
+        next.delete(rowId);
+      } else {
+        next.add(rowId);
+      }
+      return next;
+    });
+  };
+
+  const processPhotoFiles = async (fileList: File[]) => {
     if (fileList.length === 0) return;
 
     if (!user) {
@@ -593,25 +623,28 @@ export function ExpenseModal({
         return [...existingFilled, ...collectedRows];
       });
       setBatchAttemptedSubmit(false);
+      window.setTimeout(() => {
+        batchScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 60);
     }
 
     if (succeededPhotos > 0) {
       const parts: string[] = [
-        `사진 ${succeededPhotos}장 분석 완료`,
+        `${succeededPhotos}장 완료`,
         collectedRows.length > 0
-          ? `지출 ${collectedRows.length}건 자동 입력`
-          : '추출된 지출 내역 없음',
+          ? `지출 ${collectedRows.length}건`
+          : '추출 내역 없음',
       ];
       if (totalSkippedIncome > 0) {
-        parts.push(`입금 ${totalSkippedIncome}건 자동 제외`);
+        parts.push(`입금 ${totalSkippedIncome}건 제외`);
       }
       if (detectedLabel) {
-        parts.push(`'${detectedLabel}' 통장 자동 연결`);
+        parts.push(`'${detectedLabel}' 연결`);
       }
       if (exceededLimit) {
-        parts.push('한 번에 최대 5장까지 처리됨');
+        parts.push('최대 5장');
       }
-      setScanNotice(`${parts.join(' · ')} — 예상 태그를 포함해 모든 항목을 확인·수정 후 저장하세요.`);
+      setScanNotice(`${parts.join(' · ')} — 확인 후 저장하세요.`);
     }
 
     if (failures.length > 0) {
@@ -621,6 +654,26 @@ export function ExpenseModal({
     setScanningPhoto(false);
     setScanProgress('');
   };
+
+  const handlePhotoFilesChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    await processPhotoFiles(fileList);
+  };
+
+  // Trigger scan immediately when opened via the mobile thumb-zone photo shortcut
+  useEffect(() => {
+    if (!isOpen || editingExpense || !initialPhotoFiles || initialPhotoFiles.length === 0) {
+      return;
+    }
+    if (processedInitialPhotosRef.current === initialPhotoFiles) {
+      return;
+    }
+    processedInitialPhotosRef.current = initialPhotoFiles;
+    const filesToScan = [...initialPhotoFiles];
+    onConsumeInitialPhotos?.();
+    void processPhotoFiles(filesToScan);
+  });
 
   const handleRemoveDuplicatePhotoRows = () => {
     setBatchRows((prev) => {
@@ -767,9 +820,9 @@ export function ExpenseModal({
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="p-1.5 text-slate-400 hover:text-slate-900 rounded-md transition-colors shrink-0"
+            className="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center text-slate-400 hover:text-slate-900 rounded-lg transition-colors shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -1062,15 +1115,15 @@ export function ExpenseModal({
           </form>
         ) : (
           /* BATCH ENTRY FORM */
-          <form onSubmit={handleBatchSubmit} className="flex flex-col min-h-0 flex-1">
+          <form onSubmit={handleBatchSubmit} className="relative flex flex-col min-h-0 flex-1">
             {/* Photo Auto-Fill Action Bar */}
-            <div className="px-4 sm:px-6 py-3 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+            <div className="px-4 sm:px-6 py-2.5 sm:py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2.5 shrink-0">
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
                   <Camera className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  <span>사진으로 지출 자동 입력</span>
+                  <span className="truncate">사진으로 자동 입력</span>
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
                   은행·카드 거래내역 캡처를 올리면 입금은 제외하고 지출·예상 태그만 채워집니다. (사진 미저장)
                 </p>
               </div>
@@ -1078,7 +1131,7 @@ export function ExpenseModal({
                 type="button"
                 onClick={handleOpenPhotoPicker}
                 disabled={scanningPhoto || accounts.length === 0}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 min-h-[40px] sm:min-h-0 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 {scanningPhoto ? (
                   <>
@@ -1088,20 +1141,62 @@ export function ExpenseModal({
                 ) : (
                   <>
                     <Camera className="w-3.5 h-3.5" />
-                    <span>사진 선택 (최대 5장)</span>
+                    <span className="sm:hidden">사진 선택</span>
+                    <span className="hidden sm:inline">사진 선택 (최대 5장)</span>
                   </>
                 )}
               </button>
             </div>
 
-            {/* Common Defaults Bar */}
-            <div className="px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
+            {/* Mobile Collapsible Defaults Toggle */}
+            <div className="sm:hidden px-4 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setMobileDefaultsOpen((prev) => !prev)}
+                className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left py-0.5"
+              >
+                <span className="flex items-center gap-1.5 text-xs text-slate-600 min-w-0 truncate">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="font-semibold text-slate-700 shrink-0">기본값</span>
+                  <span aria-hidden="true" className="text-slate-300">
+                    ·
+                  </span>
+                  <span className="truncate font-mono tabular-nums">
+                    {batchDefaultDate.slice(5).replace('-', '/')}
+                  </span>
+                  <span aria-hidden="true" className="text-slate-300">
+                    ·
+                  </span>
+                  <span className="truncate">
+                    {accounts.find((a) => a.id === batchDefaultAccountId)?.name ?? '통장 없음'}
+                  </span>
+                  <span aria-hidden="true" className="text-slate-300">
+                    ·
+                  </span>
+                  <span className="shrink-0">
+                    {batchDefaultType === 'fixed' ? '고정' : '변동'}
+                  </span>
+                </span>
+                {mobileDefaultsOpen ? (
+                  <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                )}
+              </button>
+            </div>
+
+            {/* Common Defaults Bar (Always visible on sm+, collapsible on mobile) */}
+            <div
+              className={`${
+                mobileDefaultsOpen ? 'flex' : 'hidden sm:flex'
+              } px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-200 flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0`}
+            >
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+                <span className="hidden sm:inline text-xs font-semibold text-slate-700 whitespace-nowrap">
                   공통 기본값
                 </span>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
                   <label htmlFor="batch-default-date" className="text-xs text-slate-500 whitespace-nowrap">
                     기본 날짜
                   </label>
@@ -1114,7 +1209,7 @@ export function ExpenseModal({
                   />
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
                   <label htmlFor="batch-default-acc" className="text-xs text-slate-500 whitespace-nowrap">
                     기본 통장
                   </label>
@@ -1122,7 +1217,7 @@ export function ExpenseModal({
                     id="batch-default-acc"
                     value={batchDefaultAccountId}
                     onChange={(e) => setBatchDefaultAccountId(e.target.value)}
-                    className="px-2.5 py-1.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-md focus:border-blue-600 focus:outline-none"
+                    className="px-2.5 py-1.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-md focus:border-blue-600 focus:outline-none max-w-[200px]"
                   >
                     {accounts.length === 0 ? (
                       <option value="">등록된 통장 없음</option>
@@ -1136,38 +1231,40 @@ export function ExpenseModal({
                   </select>
                 </div>
 
-                <div className="inline-flex items-center p-0.5 bg-slate-200/70 rounded-md">
+                <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
+                  <div className="inline-flex items-center p-0.5 bg-slate-200/70 rounded-md">
+                    <button
+                      type="button"
+                      onClick={() => setBatchDefaultType('variable')}
+                      className={`px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap ${
+                        batchDefaultType === 'variable'
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      변동 지출
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBatchDefaultType('fixed')}
+                      className={`px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap ${
+                        batchDefaultType === 'fixed'
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      고정 지출
+                    </button>
+                  </div>
+
                   <button
                     type="button"
-                    onClick={() => setBatchDefaultType('variable')}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap ${
-                      batchDefaultType === 'variable'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
+                    onClick={handleApplyDefaultsToAllRows}
+                    className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-md transition-colors whitespace-nowrap"
                   >
-                    변동 지출
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBatchDefaultType('fixed')}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap ${
-                      batchDefaultType === 'fixed'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    고정 지출
+                    전체 적용
                   </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={handleApplyDefaultsToAllRows}
-                  className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-md transition-colors whitespace-nowrap"
-                >
-                  전체 행에 적용
-                </button>
               </div>
 
               <button
@@ -1181,25 +1278,25 @@ export function ExpenseModal({
 
             {/* Photo Scan Result / Error Banners */}
             {scanNotice && (
-              <div className="mx-4 sm:mx-6 mt-3 px-3.5 py-2.5 text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <div className="flex items-start gap-2 min-w-0">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span className="leading-relaxed">{scanNotice}</span>
+              <div className="mx-3.5 sm:mx-6 mt-2.5 sm:mt-3 px-3 sm:px-3.5 py-2 text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span className="leading-snug">{scanNotice}</span>
                 </div>
                 {batchSummary.duplicateRowIds.size > 0 && (
                   <button
                     type="button"
                     onClick={handleRemoveDuplicatePhotoRows}
-                    className="px-2.5 py-1 text-xs font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md whitespace-nowrap shrink-0"
+                    className="px-2.5 py-1.5 text-xs font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md whitespace-nowrap shrink-0"
                   >
-                    중복 의심 {batchSummary.duplicateRowIds.size}건 제외
+                    중복 {batchSummary.duplicateRowIds.size}건 제외
                   </button>
                 )}
               </div>
             )}
 
             {scanError && (
-              <div className="mx-4 sm:mx-6 mt-3 px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2 shrink-0">
+              <div className="mx-3.5 sm:mx-6 mt-2.5 sm:mt-3 px-3 sm:px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2 shrink-0">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span className="leading-relaxed">{scanError}</span>
               </div>
@@ -1207,14 +1304,29 @@ export function ExpenseModal({
 
             {/* Validation Error Banner */}
             {batchErrorBanner && (
-              <div className="mx-4 sm:mx-6 mt-3 sm:mt-4 px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 shrink-0">
+              <div className="mx-3.5 sm:mx-6 mt-2.5 sm:mt-4 px-3 sm:px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 shrink-0">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{batchErrorBanner}</span>
               </div>
             )}
 
-            {/* Spreadsheet Table Area (Desktop) / Card List (Mobile) */}
-            <div className="flex-1 overflow-auto px-4 sm:px-6 py-3.5 sm:py-4">
+            {/* Centered Photo Scanning Progress Overlay */}
+            {scanningPhoto && (
+              <div className="absolute inset-0 z-20 bg-white/85 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center mb-3">
+                  <Loader2 className="w-6 h-6 text-blue-600 animate-spin" />
+                </div>
+                <p className="text-sm font-semibold text-slate-900">
+                  {scanProgress || '거래내역 사진을 분석하는 중...'}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  입금(+)과 잔액은 제외하고 지출 내역만 추려내고 있습니다.
+                </p>
+              </div>
+            )}
+
+            {/* Spreadsheet Table Area (Desktop) / Compact Card List (Mobile) */}
+            <div ref={batchScrollRef} className="flex-1 overflow-auto px-3.5 sm:px-6 py-3 sm:py-4">
               {accounts.length === 0 ? (
                 <div className="p-8 text-center border border-slate-200 rounded-lg bg-slate-50">
                   <p className="text-sm font-medium text-slate-900">
@@ -1230,8 +1342,8 @@ export function ExpenseModal({
                 </div>
               ) : (
                 <>
-                  {/* Mobile Card Inputs */}
-                  <div className="md:hidden space-y-3">
+                  {/* Compact Mobile Card Inputs */}
+                  <div className="md:hidden space-y-2.5">
                     {batchRows.map((row, idx) => {
                       const rowErr = batchAttemptedSubmit
                         ? batchSummary.rowErrors.get(row.rowId)
@@ -1239,13 +1351,16 @@ export function ExpenseModal({
                       const tagNames = row.tagIds
                         .map((tid) => tagMap.get(tid)?.name)
                         .filter(Boolean);
-
                       const isDuplicate = batchSummary.duplicateRowIds.has(row.rowId);
+                      const accName =
+                        accounts.find((a) => a.id === row.accountId)?.name ?? '통장 미지정';
+                      const hasAccountError = Boolean(rowErr && !row.accountId);
+                      const isExpanded = expandedRowIds.has(row.rowId) || hasAccountError;
 
                       return (
                         <div
                           key={row.rowId}
-                          className={`border rounded-xl p-3 space-y-2.5 ${
+                          className={`border rounded-xl p-3 space-y-2 ${
                             rowErr
                               ? 'bg-red-50/50 border-red-300'
                               : isDuplicate
@@ -1253,44 +1368,45 @@ export function ExpenseModal({
                               : 'bg-white border-slate-200'
                           }`}
                         >
+                          {/* Top Row: index + quiet status + touch-friendly actions */}
                           <div className="flex items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-xs font-mono font-semibold tabular-nums text-slate-500">
-                                #{idx + 1}
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs min-w-0">
+                              <span className="font-mono font-semibold tabular-nums text-slate-400">
+                                {idx + 1}
                               </span>
                               {isDuplicate && (
-                                <span className="text-xs font-medium text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-sm">
+                                <span className="font-semibold text-amber-800">
                                   중복 의심
                                 </span>
                               )}
                               {row.lowConfidence && !isDuplicate && (
-                                <span className="text-xs font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-sm">
+                                <span className="font-medium text-amber-700">
                                   금액·상호 확인
                                 </span>
                               )}
                             </div>
-                            <div className="inline-flex items-center gap-1">
+                            <div className="inline-flex items-center gap-0.5 -mr-1.5 -my-1">
                               <button
                                 type="button"
                                 onClick={() => handleDuplicateBatchRow(row)}
                                 aria-label={`${idx + 1}행 복제`}
-                                className="inline-flex items-center gap-1 px-2 py-1 text-xs text-slate-500 hover:text-slate-900 bg-slate-50 rounded-md"
+                                className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-slate-900 rounded-lg"
                               >
-                                <Copy className="w-3.5 h-3.5" />
-                                <span>복제</span>
+                                <Copy className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteBatchRow(row.rowId)}
                                 aria-label={`${idx + 1}행 삭제`}
-                                className="p-1 text-slate-400 hover:text-red-600 rounded-md"
+                                className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-red-600 rounded-lg"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-1 gap-2">
+                          {/* Primary Row: Description + Amount side-by-side */}
+                          <div className="grid grid-cols-[minmax(0,1fr)_126px] gap-2">
                             <input
                               type="text"
                               aria-label={`${idx + 1}행 사용처`}
@@ -1298,9 +1414,9 @@ export function ExpenseModal({
                               onChange={(e) =>
                                 updateBatchRow(row.rowId, 'description', e.target.value)
                               }
-                              placeholder="사용처 / 지출 내용"
+                              placeholder="사용처"
                               maxLength={80}
-                              className={`w-full px-3 py-2 text-sm text-slate-900 bg-white border rounded-lg focus:border-blue-600 focus:outline-none ${
+                              className={`w-full min-h-[42px] px-2.5 py-2 text-sm font-medium text-slate-900 bg-white border rounded-lg focus:border-blue-600 focus:outline-none ${
                                 rowErr && !row.description.trim()
                                   ? 'border-red-400'
                                   : 'border-slate-200'
@@ -1320,19 +1436,20 @@ export function ExpenseModal({
                                   )
                                 }
                                 placeholder="0"
-                                className={`w-full pl-3 pr-8 py-2 text-sm text-right font-mono font-semibold tabular-nums text-slate-900 bg-white border rounded-lg focus:border-blue-600 focus:outline-none ${
+                                className={`w-full min-h-[42px] pl-2 pr-7 py-2 text-sm text-right font-mono font-semibold tabular-nums text-slate-900 bg-white border rounded-lg focus:border-blue-600 focus:outline-none ${
                                   rowErr && parseAmount(row.amountInput) <= 0
                                     ? 'border-red-400'
                                     : 'border-slate-200'
                                 }`}
                               />
-                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">
+                              <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-500">
                                 원
                               </span>
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-2 gap-2">
+                          {/* Secondary Row: Date + Tag Bottom-Sheet Trigger */}
+                          <div className="grid grid-cols-[136px_minmax(0,1fr)] gap-2">
                             <input
                               type="date"
                               aria-label={`${idx + 1}행 날짜`}
@@ -1340,76 +1457,107 @@ export function ExpenseModal({
                               onChange={(e) =>
                                 updateBatchRow(row.rowId, 'date', e.target.value)
                               }
-                              className="w-full px-2.5 py-2 text-xs font-mono tabular-nums text-slate-900 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                              className="w-full min-h-[40px] px-2 py-1.5 text-xs font-mono tabular-nums text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none"
                             />
-                            <select
-                              aria-label={`${idx + 1}행 출금 통장`}
-                              value={row.accountId}
-                              onChange={(e) =>
-                                updateBatchRow(row.rowId, 'accountId', e.target.value)
-                              }
-                              className="w-full px-2.5 py-2 text-xs text-slate-900 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
-                            >
-                              {accounts.map((acc) => (
-                                <option key={acc.id} value={acc.id}>
-                                  {acc.name}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-2">
-                            <select
-                              aria-label={`${idx + 1}행 지출 구분`}
-                              value={row.expenseType}
-                              onChange={(e) =>
-                                updateBatchRow(
-                                  row.rowId,
-                                  'expenseType',
-                                  e.target.value as ExpenseType
-                                )
-                              }
-                              className="w-full px-2.5 py-2 text-xs text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
-                            >
-                              <option value="variable">변동 지출</option>
-                              <option value="fixed">고정 지출</option>
-                            </select>
-
                             <button
                               type="button"
                               onClick={(e) => handleOpenRowTagPopover(row.rowId, e)}
-                              className={`w-full px-2.5 py-2 text-xs text-left border rounded-lg flex items-center justify-between gap-1.5 transition-colors ${
+                              className={`w-full min-h-[40px] px-2.5 py-1.5 text-xs text-left border rounded-lg flex items-center justify-between gap-1.5 transition-colors ${
                                 tagPopover?.rowId === row.rowId
                                   ? 'border-blue-600 bg-blue-50/40 text-slate-900'
-                                  : 'border-slate-200 bg-white hover:border-slate-400 text-slate-700'
+                                  : tagNames.length > 0
+                                  ? 'border-slate-300 bg-white text-slate-900 font-medium'
+                                  : 'border-slate-200 bg-slate-50 text-slate-500'
                               }`}
                             >
                               <span className="truncate">
-                                {tagNames.length > 0 ? (
-                                  tagNames.join(' · ')
-                                ) : (
-                                  <span className="text-slate-400">태그 선택</span>
-                                )}
+                                {tagNames.length > 0 ? tagNames.join(' · ') : '태그 선택'}
                               </span>
                               <TagIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             </button>
                           </div>
 
-                          <input
-                            type="text"
-                            aria-label={`${idx + 1}행 메모`}
-                            value={row.memo}
-                            onChange={(e) =>
-                              updateBatchRow(row.rowId, 'memo', e.target.value)
-                            }
-                            placeholder="메모 (선택)"
-                            maxLength={120}
-                            className="w-full px-3 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none"
-                          />
+                          {/* Progressive Disclosure Footer */}
+                          <button
+                            type="button"
+                            onClick={() => toggleExpandedRow(row.rowId)}
+                            className="w-full pt-1 flex items-center justify-between gap-2 text-xs text-slate-500 hover:text-slate-800"
+                          >
+                            <span className="truncate">
+                              {accName}
+                              <span aria-hidden="true" className="mx-1.5 text-slate-300">
+                                ·
+                              </span>
+                              {row.expenseType === 'fixed' ? '고정' : '변동'}
+                              {row.memo.trim() && (
+                                <>
+                                  <span aria-hidden="true" className="mx-1.5 text-slate-300">
+                                    ·
+                                  </span>
+                                  <span>{row.memo.trim()}</span>
+                                </>
+                              )}
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 text-xs font-medium text-blue-600 shrink-0 whitespace-nowrap">
+                              <span>{isExpanded ? '접기' : '상세'}</span>
+                              {isExpanded ? (
+                                <ChevronUp className="w-3.5 h-3.5" />
+                              ) : (
+                                <ChevronDown className="w-3.5 h-3.5" />
+                              )}
+                            </span>
+                          </button>
+
+                          {isExpanded && (
+                            <div className="pt-2 border-t border-slate-100 space-y-2">
+                              <div className="grid grid-cols-2 gap-2">
+                                <select
+                                  aria-label={`${idx + 1}행 출금 통장`}
+                                  value={row.accountId}
+                                  onChange={(e) =>
+                                    updateBatchRow(row.rowId, 'accountId', e.target.value)
+                                  }
+                                  className="w-full min-h-[40px] px-2.5 py-1.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                                >
+                                  {accounts.map((acc) => (
+                                    <option key={acc.id} value={acc.id}>
+                                      {acc.name}
+                                    </option>
+                                  ))}
+                                </select>
+                                <select
+                                  aria-label={`${idx + 1}행 지출 구분`}
+                                  value={row.expenseType}
+                                  onChange={(e) =>
+                                    updateBatchRow(
+                                      row.rowId,
+                                      'expenseType',
+                                      e.target.value as ExpenseType
+                                    )
+                                  }
+                                  className="w-full min-h-[40px] px-2.5 py-1.5 text-xs text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                                >
+                                  <option value="variable">변동 지출</option>
+                                  <option value="fixed">고정 지출</option>
+                                </select>
+                              </div>
+                              <input
+                                type="text"
+                                aria-label={`${idx + 1}행 메모`}
+                                value={row.memo}
+                                onChange={(e) =>
+                                  updateBatchRow(row.rowId, 'memo', e.target.value)
+                                }
+                                placeholder="메모 (선택)"
+                                maxLength={120}
+                                className="w-full min-h-[40px] px-3 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none"
+                              />
+                            </div>
+                          )}
 
                           {rowErr && (
                             <p className="text-xs font-medium text-red-700">
-                              {idx + 1}번 항목 오류: {rowErr}
+                              {idx + 1}번 오류: {rowErr}
                             </p>
                           )}
                         </div>
@@ -1720,80 +1868,176 @@ export function ExpenseModal({
         )}
       </div>
 
-      {/* Fixed-position Tag Multi-Select Popover for Batch Rows */}
+      {/* Tag Multi-Select: Bottom Sheet on mobile, anchored Popover on desktop */}
       {tagPopover && activePopoverRow && (
-        <div
-          ref={popoverRef}
-          style={{ top: tagPopover.top, left: tagPopover.left }}
-          className="fixed z-60 w-[280px] max-w-[calc(100vw-24px)] bg-white border border-slate-200 rounded-xl shadow-xl p-3 space-y-2.5"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-800">
-              태그 선택 ({activePopoverRow.tagIds.length}개)
-            </span>
+        <>
+          <div
+            className="sm:hidden fixed inset-0 z-55 bg-slate-900/40"
+            onClick={() => setTagPopover(null)}
+            aria-hidden="true"
+          />
+          <div
+            ref={popoverRef}
+            className="sm:hidden fixed inset-x-0 bottom-0 z-60 bg-white border-t border-slate-200 rounded-t-2xl shadow-2xl px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3"
+          >
+            <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto" aria-hidden="true" />
+            <div className="flex items-center justify-between">
+              <div className="min-w-0">
+                <span className="text-sm font-semibold text-slate-900">
+                  태그 선택 ({activePopoverRow.tagIds.length}개)
+                </span>
+                {activePopoverRow.description && (
+                  <p className="text-xs text-slate-500 truncate mt-0.5">
+                    {activePopoverRow.description}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setTagPopover(null)}
+                aria-label="닫기"
+                className="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center text-slate-400 hover:text-slate-900 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2 max-h-[38vh] overflow-y-auto py-0.5">
+              {tags.map((tag) => {
+                const active = activePopoverRow.tagIds.includes(tag.id);
+                return (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    onClick={() => handleToggleRowTag(activePopoverRow.rowId, tag.id)}
+                    className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-700 border-slate-200 active:bg-slate-50'
+                    }`}
+                  >
+                    {active ? (
+                      <Check className="w-3.5 h-3.5 text-white" />
+                    ) : (
+                      <span
+                        className="w-2.5 h-2.5 rounded-xs shrink-0"
+                        style={{ backgroundColor: tag.color }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{tag.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pt-2 border-t border-slate-100 flex gap-2">
+              <input
+                type="text"
+                value={popoverNewTagName}
+                onChange={(e) => setPopoverNewTagName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddInlineTagForRow(activePopoverRow.rowId);
+                  }
+                }}
+                placeholder="새 태그 바로 추가"
+                maxLength={24}
+                className="flex-1 min-w-0 min-h-[42px] px-3 py-2 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => handleAddInlineTagForRow(activePopoverRow.rowId)}
+                disabled={!popoverNewTagName.trim()}
+                className="min-h-[42px] px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 rounded-lg whitespace-nowrap"
+              >
+                추가
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => setTagPopover(null)}
-              className="text-xs text-slate-400 hover:text-slate-800"
+              className="w-full min-h-[46px] py-2.5 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors"
             >
-              완료
+              선택 완료
             </button>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
-            {tags.map((tag) => {
-              const active = activePopoverRow.tagIds.includes(tag.id);
-              return (
-                <button
-                  key={tag.id}
-                  type="button"
-                  onClick={() => handleToggleRowTag(activePopoverRow.rowId, tag.id)}
-                  className={`inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
-                    active
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
-                  }`}
-                >
-                  {active ? (
-                    <Check className="w-3 h-3 text-white" />
-                  ) : (
-                    <span
-                      className="w-2 h-2 rounded-xs shrink-0"
-                      style={{ backgroundColor: tag.color }}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>{tag.name}</span>
-                </button>
-              );
-            })}
-          </div>
+          <div
+            ref={desktopPopoverRef}
+            style={{ top: tagPopover.top, left: tagPopover.left }}
+            className="hidden sm:block fixed z-60 w-[280px] bg-white border border-slate-200 rounded-xl shadow-xl p-3 space-y-2.5"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-800">
+                태그 선택 ({activePopoverRow.tagIds.length}개)
+              </span>
+              <button
+                type="button"
+                onClick={() => setTagPopover(null)}
+                className="text-xs text-slate-400 hover:text-slate-800"
+              >
+                완료
+              </button>
+            </div>
 
-          <div className="pt-2 border-t border-slate-100 flex gap-1.5">
-            <input
-              type="text"
-              value={popoverNewTagName}
-              onChange={(e) => setPopoverNewTagName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddInlineTagForRow(activePopoverRow.rowId);
-                }
-              }}
-              placeholder="새 태그 바로 추가"
-              maxLength={24}
-              className="flex-1 min-w-0 px-2.5 py-1 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:border-blue-600 focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => handleAddInlineTagForRow(activePopoverRow.rowId)}
-              disabled={!popoverNewTagName.trim()}
-              className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 rounded-md whitespace-nowrap"
-            >
-              추가
-            </button>
+            <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
+              {tags.map((tag) => {
+                const active = activePopoverRow.tagIds.includes(tag.id);
+                return (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    onClick={() => handleToggleRowTag(activePopoverRow.rowId, tag.id)}
+                    className={`inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                    }`}
+                  >
+                    {active ? (
+                      <Check className="w-3 h-3 text-white" />
+                    ) : (
+                      <span
+                        className="w-2 h-2 rounded-xs shrink-0"
+                        style={{ backgroundColor: tag.color }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{tag.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pt-2 border-t border-slate-100 flex gap-1.5">
+              <input
+                type="text"
+                value={popoverNewTagName}
+                onChange={(e) => setPopoverNewTagName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddInlineTagForRow(activePopoverRow.rowId);
+                  }
+                }}
+                placeholder="새 태그 바로 추가"
+                maxLength={24}
+                className="flex-1 min-w-0 px-2.5 py-1 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:border-blue-600 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => handleAddInlineTagForRow(activePopoverRow.rowId)}
+                disabled={!popoverNewTagName.trim()}
+                className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 rounded-md whitespace-nowrap"
+              >
+                추가
+              </button>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );
