@@ -103,10 +103,10 @@ export function LedgerView({
   return (
     <div className="space-y-4">
       {/* Filter Toolbar */}
-      <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
+      <section className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-3">
+        <div className="flex flex-col md:flex-row md:flex-wrap md:items-center gap-2.5 md:gap-3">
           {/* Search Input */}
-          <div className="relative flex-1 min-w-[220px]">
+          <div className="relative w-full md:flex-1 md:min-w-[220px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -120,60 +120,62 @@ export function LedgerView({
                 type="button"
                 onClick={() => onChangeFilter({ ...filter, search: '' })}
                 aria-label="검색어 지우기"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          {/* Account Filter */}
-          <select
-            aria-label="통장 필터"
-            value={filter.accountId}
-            onChange={(e) => onChangeFilter({ ...filter, accountId: e.target.value })}
-            className="px-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
-          >
-            <option value="all">모든 통장</option>
-            {accounts.map((acc) => (
-              <option key={acc.id} value={acc.id}>
-                {acc.name}
-              </option>
-            ))}
-          </select>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:flex md:items-center gap-2 md:gap-3">
+            {/* Account Filter */}
+            <select
+              aria-label="통장 필터"
+              value={filter.accountId}
+              onChange={(e) => onChangeFilter({ ...filter, accountId: e.target.value })}
+              className="w-full md:w-auto px-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+            >
+              <option value="all">모든 통장</option>
+              {accounts.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.name}
+                </option>
+              ))}
+            </select>
 
-          {/* Tag Filter */}
-          <select
-            aria-label="태그 필터"
-            value={filter.tagId}
-            onChange={(e) => onChangeFilter({ ...filter, tagId: e.target.value })}
-            className="px-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
-          >
-            <option value="all">모든 태그</option>
-            {tags.map((tag) => (
-              <option key={tag.id} value={tag.id}>
-                {tag.name}
-              </option>
-            ))}
-          </select>
+            {/* Tag Filter */}
+            <select
+              aria-label="태그 필터"
+              value={filter.tagId}
+              onChange={(e) => onChangeFilter({ ...filter, tagId: e.target.value })}
+              className="w-full md:w-auto px-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+            >
+              <option value="all">모든 태그</option>
+              {tags.map((tag) => (
+                <option key={tag.id} value={tag.id}>
+                  {tag.name}
+                </option>
+              ))}
+            </select>
 
-          {/* Sort */}
-          <select
-            aria-label="정렬 기준"
-            value={filter.sortBy}
-            onChange={(e) =>
-              onChangeFilter({
-                ...filter,
-                sortBy: e.target.value as LedgerFilter['sortBy'],
-              })
-            }
-            className="px-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
-          >
-            <option value="date_desc">최신순</option>
-            <option value="date_asc">오래된순</option>
-            <option value="amount_desc">금액 높은순</option>
-            <option value="amount_asc">금액 낮은순</option>
-          </select>
+            {/* Sort */}
+            <select
+              aria-label="정렬 기준"
+              value={filter.sortBy}
+              onChange={(e) =>
+                onChangeFilter({
+                  ...filter,
+                  sortBy: e.target.value as LedgerFilter['sortBy'],
+                })
+              }
+              className="col-span-2 sm:col-span-1 w-full md:w-auto px-3 py-2 text-sm text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+            >
+              <option value="date_desc">최신순</option>
+              <option value="date_asc">오래된순</option>
+              <option value="amount_desc">금액 높은순</option>
+              <option value="amount_asc">금액 낮은순</option>
+            </select>
+          </div>
         </div>
 
         {/* Second row: Expense Type Segmented Control + Quick Tag Buttons + CSV Export */}
@@ -214,7 +216,7 @@ export function LedgerView({
             )}
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4 w-full sm:w-auto">
             <div className="text-xs text-slate-600 flex items-center gap-2 whitespace-nowrap">
               <span className="font-mono tabular-nums">{filteredExpenses.length}건</span>
               <span aria-hidden="true" className="text-slate-300">
@@ -230,7 +232,7 @@ export function LedgerView({
               type="button"
               onClick={handleExportCSV}
               disabled={filteredExpenses.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 disabled:opacity-40 rounded-lg transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 disabled:opacity-40 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5 text-slate-500" />
               <span>CSV 내보내기</span>
@@ -275,8 +277,129 @@ export function LedgerView({
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <>
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredExpenses.map((item) => {
+                const acc = accountMap.get(item.accountId);
+                const itemTags = item.tagIds
+                  .map((tid) => tagMap.get(tid))
+                  .filter((t): t is ExpenseTag => Boolean(t));
+                const isConfirming = confirmDeleteId === item.id;
+
+                return (
+                  <div key={item.id} className="px-4 py-3.5 space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => onEditExpense(item)}
+                        className="text-sm font-semibold text-slate-900 hover:text-blue-600 text-left truncate"
+                      >
+                        {item.description}
+                      </button>
+                      <span className="text-sm font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap shrink-0">
+                        {formatKRW(item.amount)}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-slate-500">
+                      <span className="font-mono tabular-nums">
+                        {selectedMonth === 'all' ? item.date : formatShortDate(item.date)} (
+                        {formatWeekday(item.date)})
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      {acc ? (
+                        <button
+                          type="button"
+                          onClick={() => onChangeFilter({ ...filter, accountId: acc.id })}
+                          className="font-medium text-slate-700 hover:text-blue-600"
+                        >
+                          {acc.name}
+                        </button>
+                      ) : (
+                        <span>미지정</span>
+                      )}
+                      <span aria-hidden="true">·</span>
+                      <span>{item.expenseType === 'fixed' ? '고정' : '변동'}</span>
+                      {itemTags.length > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex flex-wrap items-center gap-1 text-slate-600">
+                            {itemTags.map((t, idx) => (
+                              <React.Fragment key={t.id}>
+                                {idx > 0 && (
+                                  <span aria-hidden="true" className="text-slate-300">
+                                    ,
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => onChangeFilter({ ...filter, tagId: t.id })}
+                                  className="hover:text-blue-600 hover:underline"
+                                >
+                                  {t.name}
+                                </button>
+                              </React.Fragment>
+                            ))}
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    {item.memo && (
+                      <p className="text-xs text-slate-500 leading-snug">{item.memo}</p>
+                    )}
+
+                    <div className="pt-1 flex items-center justify-end gap-2">
+                      {isConfirming ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
+                          >
+                            취소
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onDeleteExpense(item.id);
+                              setConfirmDeleteId(null);
+                            }}
+                            className="px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-md"
+                          >
+                            삭제 확인
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onEditExpense(item)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            <span>수정</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(item.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-red-600 bg-white hover:bg-red-50 border border-slate-200 rounded-md"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>삭제</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
                   <th className="py-3 pl-6 pr-3 whitespace-nowrap">날짜</th>
@@ -404,7 +527,8 @@ export function LedgerView({
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </section>
     </div>

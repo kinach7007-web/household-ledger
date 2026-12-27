@@ -1,5 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Ban, Bell, ChevronLeft, ChevronRight, LogOut, Menu, Plus, UploadCloud } from 'lucide-react';
+import {
+  Ban,
+  Bell,
+  ChevronLeft,
+  ChevronRight,
+  Landmark,
+  LayoutDashboard,
+  ListOrdered,
+  LogOut,
+  Menu,
+  Plus,
+  Tags,
+  UploadCloud,
+  UserRound,
+} from 'lucide-react';
 import { useAuth } from './contexts/AuthContext';
 import { useLedgerStore } from './hooks/useLedgerStore';
 import {
@@ -43,6 +57,18 @@ const TAB_LABELS: Record<ActiveTab, string> = {
   account: '내 계정',
   admin: '관리자',
 };
+
+const MOBILE_NAV_ITEMS: {
+  id: ActiveTab;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'overview', label: '현황', icon: LayoutDashboard },
+  { id: 'ledger', label: '내역', icon: ListOrdered },
+  { id: 'accounts', label: '통장', icon: Landmark },
+  { id: 'tags', label: '태그', icon: Tags },
+  { id: 'account', label: '계정', icon: UserRound },
+];
 
 const INITIAL_FILTER: LedgerFilter = {
   search: '',
@@ -453,7 +479,7 @@ export default function App() {
       {/* Main Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar Contract: Breadcrumb on left, 1 primary CTA on right */}
-        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="h-14 sm:h-16 bg-white border-b border-slate-200 px-3.5 sm:px-8 flex items-center justify-between gap-3 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -504,7 +530,7 @@ export default function App() {
         </header>
 
         {/* Main Content Canvas */}
-        <main className="flex-1 w-full max-w-[1240px] mx-auto px-4 sm:px-8 py-6 space-y-6">
+        <main className="flex-1 w-full max-w-[1240px] mx-auto px-3.5 sm:px-8 pt-4 sm:py-6 pb-24 lg:pb-6 space-y-4 sm:space-y-6">
           {/* Legacy Browser Data Migration Banner */}
           {store.legacyBackup && effectiveTab !== 'account' && effectiveTab !== 'admin' && (
             <div className="bg-white border border-blue-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
@@ -608,24 +634,24 @@ export default function App() {
 
             {/* Period Selector Controls (hidden on account/admin tabs) */}
             {effectiveTab !== 'account' && effectiveTab !== 'admin' && (
-              <div className="flex items-center gap-2 shrink-0">
-                <div className="inline-flex items-center bg-white border border-slate-200 rounded-lg p-0.5">
+              <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto shrink-0">
+                <div className="inline-flex items-center flex-1 sm:flex-initial justify-between bg-white border border-slate-200 rounded-lg p-0.5">
                   <button
                     type="button"
                     onClick={() => handleStepMonth(-1)}
                     aria-label="이전 달"
-                    className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-50 rounded-md transition-colors"
+                    className="p-2 sm:p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-50 rounded-md transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <span className="px-3 text-sm font-mono font-medium tabular-nums text-slate-900 min-w-[108px] text-center whitespace-nowrap">
+                  <span className="px-2 sm:px-3 text-sm font-mono font-medium tabular-nums text-slate-900 min-w-[104px] sm:min-w-[108px] text-center whitespace-nowrap">
                     {formatMonthLabel(selectedMonth)}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleStepMonth(1)}
                     aria-label="다음 달"
-                    className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-50 rounded-md transition-colors"
+                    className="p-2 sm:p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-50 rounded-md transition-colors"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -634,7 +660,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleToggleAllPeriod}
-                  className={`px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                  className={`px-3.5 py-2.5 sm:py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                     selectedMonth === 'all'
                       ? 'bg-slate-900 text-white border-slate-900'
                       : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'
@@ -761,6 +787,7 @@ export default function App() {
         editingExpense={editingExpense}
         accounts={store.accounts}
         tags={store.tags}
+        existingExpenses={store.expenses}
         defaultAccountId={expenseDefaultAccountId}
         onClose={() => {
           setExpenseModalOpen(false);
@@ -809,11 +836,11 @@ export default function App() {
       {/* Bulk Action Confirmation Dialog */}
       {confirmAction && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/40"
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-sm p-6 shadow-lg space-y-4">
+          <div className="bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl w-full max-w-sm p-5 sm:p-6 pb-safe shadow-lg space-y-4">
             <h2 className="text-base font-semibold text-slate-900">
               {confirmAction === 'clear'
                 ? '모든 지출 내역을 비울까요?'
@@ -862,12 +889,41 @@ export default function App() {
         </div>
       )}
 
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="모바일 하단 메뉴"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 pb-safe"
+      >
+        <div className="grid grid-cols-5 h-14">
+          {MOBILE_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = effectiveTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                  isActive ? 'text-blue-600' : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span className={`text-xs leading-tight ${isActive ? 'font-semibold' : 'font-medium'}`}>
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
       {/* Subtle Toast */}
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-50 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 rounded-lg shadow-md"
+          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 rounded-lg shadow-md text-center sm:text-left"
         >
           {toastMessage}
         </div>

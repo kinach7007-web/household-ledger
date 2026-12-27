@@ -192,45 +192,51 @@ export function AdminView({ onShowToast }: AdminViewProps) {
       </div>
 
       {/* KPI Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">전체 가입 회원</span>
-            <Users className="w-4 h-4 text-slate-400" />
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-xs font-medium text-slate-500 truncate">전체 회원</span>
+            <Users className="w-4 h-4 text-slate-400 hidden sm:block shrink-0" />
           </div>
-          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900">
+          <div className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900">
             {stats.total}
-            <span className="ml-1 text-sm font-sans font-medium text-slate-500">명</span>
+            <span className="ml-0.5 sm:ml-1 text-xs sm:text-sm font-sans font-medium text-slate-500">
+              명
+            </span>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">정상 이용 중</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-xs font-medium text-slate-500 truncate">정상 이용</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 hidden sm:block shrink-0" />
           </div>
-          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900">
+          <div className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900">
             {stats.active}
-            <span className="ml-1 text-sm font-sans font-medium text-slate-500">명</span>
+            <span className="ml-0.5 sm:ml-1 text-xs sm:text-sm font-sans font-medium text-slate-500">
+              명
+            </span>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">이용 정지</span>
-            <Ban className="w-4 h-4 text-red-500" />
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-xs font-medium text-slate-500 truncate">이용 정지</span>
+            <Ban className="w-4 h-4 text-red-500 hidden sm:block shrink-0" />
           </div>
-          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900">
+          <div className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900">
             {stats.suspended}
-            <span className="ml-1 text-sm font-sans font-medium text-slate-500">명</span>
+            <span className="ml-0.5 sm:ml-1 text-xs sm:text-sm font-sans font-medium text-slate-500">
+              명
+            </span>
           </div>
         </div>
       </div>
 
       {/* Filters & Search Toolbar */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="relative flex-1 min-w-[220px] max-w-md">
+        <div className="p-3.5 sm:p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="relative w-full sm:flex-1 sm:min-w-[220px] sm:max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -285,8 +291,88 @@ export function AdminView({ onShowToast }: AdminViewProps) {
             조건에 맞는 회원이 없습니다.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <>
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredMembers.map((member) => {
+                const isSelf = member.uid === user?.uid;
+                const isBusy = updatingUid === member.uid;
+                return (
+                  <div key={member.uid} className="px-4 py-3.5 space-y-2">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm font-semibold text-slate-900 truncate">
+                            {member.displayName}
+                          </span>
+                          {isSelf && (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded-sm shrink-0">
+                              <Shield className="w-3 h-3" />
+                              나
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs font-mono text-slate-600 break-all">
+                          {member.email}
+                        </div>
+                      </div>
+
+                      {member.isSuspended ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-red-700 shrink-0">
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-600" />
+                          이용 정지
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 shrink-0">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                          정상
+                        </span>
+                      )}
+                    </div>
+
+                    {member.isSuspended && member.suspendedReason && (
+                      <div className="text-xs text-red-700 bg-red-50 px-2.5 py-1.5 rounded-md">
+                        사유: {member.suspendedReason}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="text-xs font-mono tabular-nums text-slate-500">
+                        가입일 {formatKoreanDate(member.createdAt)}
+                      </span>
+                      {isSelf ? (
+                        <span className="text-xs text-slate-400">현재 관리자</span>
+                      ) : member.isSuspended ? (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleRestoreMember(member)}
+                          className="px-3 py-1.5 text-xs font-medium text-emerald-700 bg-white hover:bg-emerald-50 border border-emerald-200 disabled:opacity-50 rounded-md"
+                        >
+                          {isBusy ? '처리 중...' : '정지 해제'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => {
+                            setTargetMember(member);
+                            setSuspendReason('');
+                          }}
+                          className="px-3 py-1.5 text-xs font-medium text-red-600 bg-white hover:bg-red-50 border border-red-200 disabled:opacity-50 rounded-md"
+                        >
+                          이용 정지
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
                   <th className="py-3 px-4 whitespace-nowrap">이름</th>
@@ -369,21 +455,22 @@ export function AdminView({ onShowToast }: AdminViewProps) {
                   );
                 })}
               </tbody>
-            </table>
-          </div>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
       {/* Suspend Confirmation Modal */}
       {targetMember && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/40"
           role="dialog"
           aria-modal="true"
         >
           <form
             onSubmit={handleConfirmSuspend}
-            className="bg-white border border-slate-200 rounded-xl w-full max-w-md p-6 shadow-lg space-y-4"
+            className="bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl w-full max-w-md p-5 sm:p-6 pb-safe shadow-lg space-y-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div>

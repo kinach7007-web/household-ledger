@@ -254,7 +254,7 @@ export function Sidebar({
             <div className="text-xs font-semibold text-slate-900 group-hover:text-blue-600 truncate">
               {userName}
             </div>
-            <div className="text-[11px] font-mono text-slate-400 truncate">
+            <div className="text-xs font-mono text-slate-500 truncate">
               {userEmail}
             </div>
           </button>

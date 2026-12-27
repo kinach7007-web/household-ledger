@@ -151,9 +151,9 @@ export function AccountSettingsView({
     : 0;
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-4 sm:space-y-6 max-w-3xl">
       {/* Account Summary Card */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
@@ -177,7 +177,7 @@ export function AccountSettingsView({
         {user?.uid && (
           <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-[11px] font-medium text-slate-500">내 계정 ID (UID)</div>
+              <div className="text-xs font-medium text-slate-500">내 계정 ID (UID)</div>
               <div className="text-xs font-mono text-slate-700 break-all">{user.uid}</div>
             </div>
             <button
@@ -203,7 +203,7 @@ export function AccountSettingsView({
 
       {/* Legacy localStorage Migration Card */}
       {legacyBackup && (
-        <section className="bg-white border border-blue-200 rounded-xl p-6 space-y-3">
+        <section className="bg-white border border-blue-200 rounded-xl p-4 sm:p-6 space-y-3">
           <div className="flex items-start gap-3">
             <UploadCloud className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
@@ -254,7 +254,7 @@ export function AccountSettingsView({
       <ReminderSettingsCard expenses={expenses} onShowToast={onShowToast} />
 
       {/* Profile Display Name Update */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4">
         <div>
           <h3 className="text-sm font-semibold text-slate-900">회원 이름 변경</h3>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -275,8 +275,8 @@ export function AccountSettingsView({
           </div>
         )}
 
-        <form onSubmit={handleSaveName} className="flex flex-wrap items-end gap-3">
-          <div className="flex-1 min-w-[220px]">
+        <form onSubmit={handleSaveName} className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3">
+          <div className="w-full sm:flex-1 sm:min-w-[220px]">
             <label htmlFor="settings-name" className="block text-xs font-medium text-slate-700 mb-1.5">
               표시 이름
             </label>
@@ -292,7 +292,7 @@ export function AccountSettingsView({
           <button
             type="submit"
             disabled={nameSaving}
-            className="px-4 py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
+            className="w-full sm:w-auto px-4 py-2.5 sm:py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
           >
             {nameSaving ? '저장 중...' : '이름 저장'}
           </button>
@@ -300,7 +300,7 @@ export function AccountSettingsView({
       </section>
 
       {/* Password Change */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4">
         <div>
           <h3 className="text-sm font-semibold text-slate-900">비밀번호 변경</h3>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -385,7 +385,7 @@ export function AccountSettingsView({
       </section>
 
       {/* Account Deletion */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h3 className="text-sm font-semibold text-slate-900">회원 탈퇴</h3>

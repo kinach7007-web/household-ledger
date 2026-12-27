@@ -100,12 +100,12 @@ export function AccountsView({
   return (
     <div className="space-y-6">
       {/* Header Summary Strip */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div>
           <div className="text-xs font-medium text-slate-500">
             등록 통장 {accounts.length}개 · {formatMonthLabel(selectedMonth)} 누적 출금
           </div>
-          <div className="mt-1 text-2xl font-mono font-semibold tabular-nums text-slate-900">
+          <div className="mt-1 text-xl sm:text-2xl font-mono font-semibold tabular-nums text-slate-900">
             {formatKRW(grandTotal)}
           </div>
         </div>
@@ -136,7 +136,7 @@ export function AccountsView({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
           {accountStats.map(
             ({ account, amount, count, fixedAmount, topTagName, limitPct, totalLinkedCount }) => {
               const isOver = limitPct !== null && limitPct > 100;
@@ -152,7 +152,7 @@ export function AccountsView({
                   {/* Restrained 3px top color bar identifying the passbook */}
                   <div className="h-1 w-full" style={{ backgroundColor: account.color }} />
 
-                  <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
+                  <div className="p-4 sm:p-6 flex-1 flex flex-col justify-between space-y-4 sm:space-y-5">
                     {/* Top Row: Name + Actions */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -218,7 +218,7 @@ export function AccountsView({
                     {/* Outflow Figure & Metadata */}
                     <div>
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-2xl font-mono font-semibold tabular-nums text-slate-900">
+                        <span className="text-xl sm:text-2xl font-mono font-semibold tabular-nums text-slate-900">
                           {formatKRW(amount)}
                         </span>
                         <span className="text-xs font-mono tabular-nums text-slate-500">

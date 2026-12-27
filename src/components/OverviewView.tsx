@@ -227,7 +227,7 @@ export function OverviewView({
 
   if (monthExpenses.length === 0) {
     return (
-      <div className="bg-white border border-slate-200 rounded-xl p-12 text-center">
+      <div className="bg-white border border-slate-200 rounded-xl p-8 sm:p-12 text-center">
         <h2 className="text-base font-semibold text-slate-900">
           {formatMonthLabel(selectedMonth)}에 기록된 지출이 없습니다
         </h2>
@@ -247,21 +247,21 @@ export function OverviewView({
   }
 
   return (
-    <div className="space-y-6">
-      {/* KPI Strip - Single-elevation flat surface with vertical hairlines */}
+    <div className="space-y-4 sm:space-y-6">
+      {/* KPI Strip - 2x2 grid on mobile, single-row hairline strip on xl desktop */}
       <section
         aria-label="주요 지출 지표"
-        className="bg-white border border-slate-200 rounded-xl grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200"
+        className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 xl:grid-cols-4 overflow-hidden"
       >
         {/* Total Outflow (Focal Anchor) */}
-        <div className="p-6">
-          <div className="text-xs font-medium text-slate-500">
+        <div className="p-4 sm:p-6 border-r border-b xl:border-b-0 border-slate-200 min-w-0">
+          <div className="text-xs font-medium text-slate-500 truncate">
             {formatMonthLabel(selectedMonth)} 총 지출
           </div>
-          <div className="mt-2 text-2xl font-mono font-semibold tabular-nums tracking-tight text-slate-900">
+          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-mono font-semibold tabular-nums tracking-tight text-slate-900 break-all sm:break-normal">
             {formatKRW(metrics.total)}
           </div>
-          <div className="mt-2 text-xs text-slate-500 flex items-center gap-1.5">
+          <div className="mt-1.5 sm:mt-2 text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <span className="font-mono tabular-nums">{metrics.count}건</span>
             {metrics.momPct !== null && metrics.momDiff !== null && (
               <>
@@ -271,7 +271,7 @@ export function OverviewView({
                     metrics.momDiff > 0 ? 'text-red-600' : 'text-emerald-700'
                   }`}
                 >
-                  전월 대비 {metrics.momDiff > 0 ? '+' : ''}
+                  전월 {metrics.momDiff > 0 ? '+' : ''}
                   {metrics.momPct}%
                 </span>
               </>
@@ -280,58 +280,66 @@ export function OverviewView({
         </div>
 
         {/* Fixed Burn */}
-        <div className="p-6">
+        <div className="p-4 sm:p-6 border-b xl:border-b-0 xl:border-r border-slate-200 min-w-0">
           <div className="text-xs font-medium text-slate-500">고정 지출</div>
-          <div className="mt-2 text-2xl font-mono font-semibold tabular-nums tracking-tight text-slate-900">
+          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-mono font-semibold tabular-nums tracking-tight text-slate-900 break-all sm:break-normal">
             {formatKRW(metrics.fixed)}
           </div>
-          <div className="mt-2 text-xs text-slate-500 flex items-center gap-1.5">
-            <span>전체의</span>
-            <span className="font-mono tabular-nums font-medium text-slate-700">
-              {metrics.fixedRatio}%
+          <div className="mt-1.5 sm:mt-2 text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span>
+              전체의{' '}
+              <span className="font-mono tabular-nums font-medium text-slate-700">
+                {metrics.fixedRatio}%
+              </span>
             </span>
-            <span aria-hidden="true">·</span>
-            <span>월세·세금·구독 등</span>
+            <span aria-hidden="true" className="hidden sm:inline">
+              ·
+            </span>
+            <span className="hidden sm:inline">월세·세금·구독 등</span>
           </div>
         </div>
 
         {/* Variable Outflow */}
-        <div className="p-6">
+        <div className="p-4 sm:p-6 border-r border-slate-200 min-w-0">
           <div className="text-xs font-medium text-slate-500">변동 지출</div>
-          <div className="mt-2 text-2xl font-mono font-semibold tabular-nums tracking-tight text-slate-900">
+          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-mono font-semibold tabular-nums tracking-tight text-slate-900 break-all sm:break-normal">
             {formatKRW(metrics.variable)}
           </div>
-          <div className="mt-2 text-xs text-slate-500 flex items-center gap-1.5">
-            <span>전체의</span>
-            <span className="font-mono tabular-nums font-medium text-slate-700">
-              {metrics.variableRatio}%
+          <div className="mt-1.5 sm:mt-2 text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span>
+              전체의{' '}
+              <span className="font-mono tabular-nums font-medium text-slate-700">
+                {metrics.variableRatio}%
+              </span>
             </span>
-            <span aria-hidden="true">·</span>
-            <span>조절 가능 항목</span>
+            <span aria-hidden="true" className="hidden sm:inline">
+              ·
+            </span>
+            <span className="hidden sm:inline">조절 가능 항목</span>
           </div>
         </div>
 
         {/* Daily Average */}
-        <div className="p-6">
+        <div className="p-4 sm:p-6 min-w-0">
           <div className="text-xs font-medium text-slate-500">일평균 지출</div>
-          <div className="mt-2 text-2xl font-mono font-semibold tabular-nums tracking-tight text-slate-900">
+          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-mono font-semibold tabular-nums tracking-tight text-slate-900 break-all sm:break-normal">
             {formatKRW(metrics.dailyAvg)}
           </div>
-          <div className="mt-2 text-xs text-slate-500">
-            {selectedMonth === 'all' ? '지출 발생일 기준 평균' : '경과 일수 기준 일평균'}
+          <div className="mt-1.5 sm:mt-2 text-xs text-slate-500">
+            {selectedMonth === 'all' ? '지출 발생일 기준' : '경과 일수 기준'}
           </div>
         </div>
       </section>
 
       {/* Daily Outflow Trend Chart */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-4 mb-5">
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 sm:gap-4 mb-4 sm:mb-5">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
               {selectedMonth === 'all' ? '월별 지출 추이' : '일별 지출 추이'}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              막대에 마우스를 올리면 해당 날짜의 지출 금액과 건수를 확인할 수 있습니다.
+              막대를 누르거나 마우스를 올리면 해당 날짜의 금액과 건수가 표시됩니다.
             </p>
           </div>
           <div className="text-right min-h-[20px]">
@@ -358,8 +366,8 @@ export function OverviewView({
         </div>
 
         <div className="w-full overflow-x-auto">
-          <div className="min-w-[520px]">
-            <div className="h-44 flex items-end gap-1.5 border-b border-slate-200 pb-2">
+          <div className="min-w-[460px] sm:min-w-[520px]">
+            <div className="h-36 sm:h-44 flex items-end gap-1 sm:gap-1.5 border-b border-slate-200 pb-2">
               {chartBars.map((bar) => {
                 const heightPct = bar.total > 0 ? Math.max((bar.total / maxBarValue) * 100, 4) : 0;
                 const isHovered = hoveredBarKey === bar.key;
@@ -367,6 +375,9 @@ export function OverviewView({
                   <button
                     key={bar.key}
                     type="button"
+                    onClick={() =>
+                      setHoveredBarKey((curr) => (curr === bar.key ? null : bar.key))
+                    }
                     onMouseEnter={() => setHoveredBarKey(bar.key)}
                     onMouseLeave={() => setHoveredBarKey(null)}
                     onFocus={() => setHoveredBarKey(bar.key)}
@@ -388,7 +399,7 @@ export function OverviewView({
                 );
               })}
             </div>
-            <div className="flex items-center gap-1.5 mt-2">
+            <div className="flex items-center gap-1 sm:gap-1.5 mt-2">
               {chartBars.map((bar, idx) => {
                 const showLabel =
                   selectedMonth === 'all' ||
@@ -398,7 +409,7 @@ export function OverviewView({
                 return (
                   <div
                     key={bar.key}
-                    className="flex-1 text-center text-[11px] font-mono tabular-nums text-slate-400"
+                    className="flex-1 text-center text-xs sm:text-[11px] font-mono tabular-nums text-slate-400"
                   >
                     {showLabel ? bar.shortLabel : ''}
                   </div>
@@ -410,10 +421,10 @@ export function OverviewView({
       </section>
 
       {/* 2-Column Split: Tag Breakdown + Account Outflows */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
         {/* Tag Breakdown */}
-        <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col">
-          <div className="flex items-center justify-between mb-5">
+        <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-col">
+          <div className="flex items-center justify-between mb-4 sm:mb-5">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">태그별 주요 지출</h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -478,8 +489,8 @@ export function OverviewView({
         </section>
 
         {/* Account Breakdown */}
-        <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col">
-          <div className="flex items-center justify-between mb-5">
+        <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-col">
+          <div className="flex items-center justify-between mb-4 sm:mb-5">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">통장별 출금 현황</h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -572,9 +583,9 @@ export function OverviewView({
         </section>
       </div>
 
-      {/* Recent Expenses Table */}
+      {/* Recent Expenses: Mobile Card List + Desktop Table */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-900">최근 지출 내역</h2>
           <button
             type="button"
@@ -586,7 +597,52 @@ export function OverviewView({
           </button>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Card List */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {recentExpenses.map((item) => {
+            const acc = accountMap.get(item.accountId);
+            const tagText = item.tagIds
+              .map((tid) => tagMap.get(tid)?.name)
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onEditExpense(item)}
+                className="w-full px-4 py-3.5 text-left hover:bg-slate-50 active:bg-slate-50 transition-colors space-y-1"
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-sm font-medium text-slate-900 truncate">
+                    {item.description}
+                  </span>
+                  <span className="text-sm font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap shrink-0">
+                    {formatKRW(item.amount)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
+                  <span className="font-mono tabular-nums">
+                    {formatShortDate(item.date)} ({formatWeekday(item.date)})
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{acc ? acc.name : '미지정'}</span>
+                  {tagText && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-slate-600">{tagText}</span>
+                    </>
+                  )}
+                </div>
+                {item.memo && (
+                  <p className="text-xs text-slate-400 truncate">{item.memo}</p>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">

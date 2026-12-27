@@ -1,14 +1,28 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Plus, Check, Copy, Trash2, Tag as TagIcon, AlertCircle } from 'lucide-react';
+import {
+  X,
+  Plus,
+  Check,
+  Copy,
+  Trash2,
+  Tag as TagIcon,
+  AlertCircle,
+  Camera,
+  Loader2,
+  CheckCircle2,
+} from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import { BankAccount, ExpenseItem, ExpenseTag, ExpenseType } from '../types/ledger';
 import { CURATED_COLORS } from '../data/seedData';
 import { formatKRW, formatNumber, getTodayISO } from '../utils/format';
+import { extractExpensesFromPhoto } from '../utils/extractExpensesClient';
 
 interface ExpenseModalProps {
   isOpen: boolean;
   editingExpense: ExpenseItem | null;
   accounts: BankAccount[];
   tags: ExpenseTag[];
+  existingExpenses?: ExpenseItem[];
   defaultAccountId?: string;
   onClose: () => void;
   onSave: (payload: Omit<ExpenseItem, 'id' | 'createdAt'>, editingId?: string) => void;
@@ -28,6 +42,12 @@ interface BatchRow {
   expenseType: ExpenseType;
   tagIds: string[];
   memo: string;
+  fromPhoto?: boolean;
+  lowConfidence?: boolean;
+}
+
+function makeDuplicateKey(date: string, amount: number, description: string): string {
+  return `${date}|${amount}|${description.trim().toLowerCase().replace(/\s+/g, '')}`;
 }
 
 interface TagPopoverState {
@@ -101,6 +121,7 @@ export function ExpenseModal({
   editingExpense,
   accounts,
   tags,
+  existingExpenses = [],
   defaultAccountId,
   onClose,
   onSave,
@@ -108,6 +129,7 @@ export function ExpenseModal({
   onCreateInlineTag,
   onOpenNewAccount,
 }: ExpenseModalProps) {
+  const { user } = useAuth();
   const [mode, setMode] = useState<ModalMode>('single');
 
   // Single-entry state
@@ -131,7 +153,14 @@ export function ExpenseModal({
   const [tagPopover, setTagPopover] = useState<TagPopoverState | null>(null);
   const [popoverNewTagName, setPopoverNewTagName] = useState('');
 
+  // Photo auto-fill state
+  const [scanningPhoto, setScanningPhoto] = useState(false);
+  const [scanProgress, setScanProgress] = useState('');
+  const [scanNotice, setScanNotice] = useState('');
+  const [scanError, setScanError] = useState('');
+
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
   const tagMap = useMemo(() => new Map(tags.map((t) => [t.id, t])), [tags]);
 
   // Reset form states when modal opens
@@ -178,6 +207,10 @@ export function ExpenseModal({
     setError('');
     setTagPopover(null);
     setPopoverNewTagName('');
+    setScanningPhoto(false);
+    setScanProgress('');
+    setScanNotice('');
+    setScanError('');
   }, [isOpen, editingExpense, defaultAccountId]);
 
   // Keep newly added account selected if user opens AccountModal from here
@@ -223,11 +256,21 @@ export function ExpenseModal({
     return () => document.removeEventListener('mousedown', handleMouseDown);
   }, [tagPopover]);
 
+  // Lookup set for detecting potential duplicates against already-saved ledger items
+  const existingExpenseKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const item of existingExpenses) {
+      keys.add(makeDuplicateKey(item.date, item.amount, item.description));
+    }
+    return keys;
+  }, [existingExpenses]);
+
   // Live batch analysis (must be declared before early return to obey Hooks rules)
   const batchSummary = useMemo(() => {
     let validCount = 0;
     let totalAmount = 0;
     const rowErrors = new Map<string, string>();
+    const duplicateRowIds = new Set<string>();
 
     for (const row of batchRows) {
       if (isRowEmpty(row)) continue;
@@ -237,6 +280,14 @@ export function ExpenseModal({
       } else {
         validCount += 1;
         totalAmount += parseAmount(row.amountInput);
+        if (
+          row.fromPhoto &&
+          existingExpenseKeys.has(
+            makeDuplicateKey(row.date, parseAmount(row.amountInput), row.description)
+          )
+        ) {
+          duplicateRowIds.add(row.rowId);
+        }
       }
     }
 
@@ -245,8 +296,9 @@ export function ExpenseModal({
       invalidCount: rowErrors.size,
       totalAmount,
       rowErrors,
+      duplicateRowIds,
     };
-  }, [batchRows]);
+  }, [batchRows, existingExpenseKeys]);
 
   if (!isOpen) return null;
 
@@ -439,6 +491,151 @@ export function ExpenseModal({
     );
   };
 
+  const handleOpenPhotoPicker = () => {
+    if (scanningPhoto) return;
+    setScanError('');
+    photoInputRef.current?.click();
+  };
+
+  const handlePhotoFilesChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (fileList.length === 0) return;
+
+    if (!user) {
+      setScanError('로그인이 필요합니다. 다시 로그인해 주세요.');
+      return;
+    }
+
+    if (accounts.length === 0) {
+      setMode('batch');
+      setScanError('먼저 출금 통장을 1개 이상 등록한 뒤 사진을 올려 주세요.');
+      return;
+    }
+
+    const files = fileList.slice(0, 5);
+    const exceededLimit = fileList.length > 5;
+
+    setMode('batch');
+    setScanningPhoto(true);
+    setScanError('');
+    setScanNotice('');
+    setBatchErrorBanner('');
+
+    let idToken = '';
+    try {
+      idToken = await user.getIdToken();
+    } catch {
+      setScanningPhoto(false);
+      setScanError('로그인 인증 정보를 확인하지 못했습니다. 다시 시도해 주세요.');
+      return;
+    }
+
+    const collectedRows: BatchRow[] = [];
+    let totalSkippedIncome = 0;
+    let matchedAccId = '';
+    let detectedLabel = '';
+    let succeededPhotos = 0;
+    const failures: string[] = [];
+
+    for (let i = 0; i < files.length; i += 1) {
+      setScanProgress(`사진 분석 중 (${i + 1}/${files.length}장)...`);
+      try {
+        const res = await extractExpensesFromPhoto({
+          file: files[i],
+          idToken,
+          accounts,
+          tags,
+        });
+        succeededPhotos += 1;
+        totalSkippedIncome += res.skippedIncomeCount;
+
+        const rowAccId =
+          res.detectedAccount.matchedAccountId ||
+          batchDefaultAccountId ||
+          accounts[0]?.id ||
+          '';
+
+        if (!matchedAccId && res.detectedAccount.matchedAccountId) {
+          matchedAccId = res.detectedAccount.matchedAccountId;
+          const accObj = accounts.find((a) => a.id === matchedAccId);
+          detectedLabel = accObj ? accObj.name : '';
+        }
+
+        for (const item of res.expenses) {
+          rowSeq += 1;
+          collectedRows.push({
+            rowId: `row_${Date.now()}_${rowSeq}`,
+            date: item.date,
+            description: item.description,
+            amountInput: item.amount.toLocaleString('ko-KR'),
+            accountId: rowAccId,
+            expenseType: item.expenseType,
+            tagIds: item.suggestedTagIds,
+            memo: item.memo,
+            fromPhoto: true,
+            lowConfidence: item.confidence !== 'high',
+          });
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '분석에 실패했습니다.';
+        failures.push(files.length > 1 ? `${i + 1}번째 사진: ${msg}` : msg);
+      }
+    }
+
+    if (matchedAccId) {
+      setBatchDefaultAccountId(matchedAccId);
+    }
+
+    if (collectedRows.length > 0) {
+      setBatchRows((prev) => {
+        const existingFilled = prev.filter((row) => !isRowEmpty(row));
+        return [...existingFilled, ...collectedRows];
+      });
+      setBatchAttemptedSubmit(false);
+    }
+
+    if (succeededPhotos > 0) {
+      const parts: string[] = [
+        `사진 ${succeededPhotos}장 분석 완료`,
+        collectedRows.length > 0
+          ? `지출 ${collectedRows.length}건 자동 입력`
+          : '추출된 지출 내역 없음',
+      ];
+      if (totalSkippedIncome > 0) {
+        parts.push(`입금 ${totalSkippedIncome}건 자동 제외`);
+      }
+      if (detectedLabel) {
+        parts.push(`'${detectedLabel}' 통장 자동 연결`);
+      }
+      if (exceededLimit) {
+        parts.push('한 번에 최대 5장까지 처리됨');
+      }
+      setScanNotice(`${parts.join(' · ')} — 예상 태그를 포함해 모든 항목을 확인·수정 후 저장하세요.`);
+    }
+
+    if (failures.length > 0) {
+      setScanError(failures.join(' / '));
+    }
+
+    setScanningPhoto(false);
+    setScanProgress('');
+  };
+
+  const handleRemoveDuplicatePhotoRows = () => {
+    setBatchRows((prev) => {
+      const filtered = prev.filter((row) => !batchSummary.duplicateRowIds.has(row.rowId));
+      if (filtered.length > 0) return filtered;
+      return [
+        makeBatchRow({
+          date: batchDefaultDate || getTodayISO(),
+          accountId: batchDefaultAccountId || accounts[0]?.id || '',
+          expenseType: batchDefaultType,
+        }),
+      ];
+    });
+  };
+
   const handleAddInlineTagForRow = async (rowId: string) => {
     const trimmed = popoverNewTagName.trim();
     if (!trimmed) return;
@@ -507,19 +704,19 @@ export function ExpenseModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/40"
       role="dialog"
       aria-modal="true"
       aria-labelledby="expense-modal-title"
     >
       <div
-        className={`bg-white border border-slate-200 rounded-xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-lg transition-[max-width] duration-150 ${
+        className={`bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl w-full max-h-[92dvh] flex flex-col overflow-hidden shadow-lg transition-[max-width] duration-150 ${
           mode === 'batch' && !editingExpense ? 'max-w-6xl' : 'max-w-lg'
         }`}
       >
         {/* Header with Single / Batch Tab Switch */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-4 min-w-0">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-3 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <h2
               id="expense-modal-title"
               className="text-base font-semibold text-slate-900 whitespace-nowrap"
@@ -576,9 +773,43 @@ export function ExpenseModal({
           </button>
         </div>
 
+        {/* Hidden Multi-Image Input for Receipt / Bank Screenshot Auto-Fill */}
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={(e) => void handlePhotoFilesChange(e)}
+          className="hidden"
+        />
+
         {/* SINGLE ENTRY FORM */}
         {mode === 'single' || editingExpense ? (
-          <form onSubmit={handleSingleSubmit} className="p-6 space-y-5 overflow-y-auto">
+          <form onSubmit={handleSingleSubmit} className="p-4 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-5 overflow-y-auto">
+            {!editingExpense && (
+              <button
+                type="button"
+                onClick={handleOpenPhotoPicker}
+                disabled={scanningPhoto}
+                className="w-full px-3.5 py-2.5 bg-blue-50/70 hover:bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between gap-3 text-left transition-colors disabled:opacity-60"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Camera className="w-4 h-4 text-blue-600 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-blue-900">
+                      은행·카드 캡처 사진으로 자동 입력
+                    </div>
+                    <div className="text-xs text-blue-700/80 truncate">
+                      입금(+) 제외 · 지출(-)과 예상 태그 일괄 채우기
+                    </div>
+                  </div>
+                </div>
+                <span className="text-xs font-semibold text-blue-600 whitespace-nowrap shrink-0">
+                  사진 선택
+                </span>
+              </button>
+            )}
+
             {error && (
               <div className="px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg">
                 {error}
@@ -832,8 +1063,39 @@ export function ExpenseModal({
         ) : (
           /* BATCH ENTRY FORM */
           <form onSubmit={handleBatchSubmit} className="flex flex-col min-h-0 flex-1">
+            {/* Photo Auto-Fill Action Bar */}
+            <div className="px-4 sm:px-6 py-3 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
+                  <Camera className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <span>사진으로 지출 자동 입력</span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  은행·카드 거래내역 캡처를 올리면 입금은 제외하고 지출·예상 태그만 채워집니다. (사진 미저장)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenPhotoPicker}
+                disabled={scanningPhoto || accounts.length === 0}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                {scanningPhoto ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>{scanProgress || '분석 중...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>사진 선택 (최대 5장)</span>
+                  </>
+                )}
+              </button>
+            </div>
+
             {/* Common Defaults Bar */}
-            <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div className="px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
                   공통 기본값
@@ -917,16 +1179,42 @@ export function ExpenseModal({
               </button>
             </div>
 
+            {/* Photo Scan Result / Error Banners */}
+            {scanNotice && (
+              <div className="mx-4 sm:mx-6 mt-3 px-3.5 py-2.5 text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div className="flex items-start gap-2 min-w-0">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span className="leading-relaxed">{scanNotice}</span>
+                </div>
+                {batchSummary.duplicateRowIds.size > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveDuplicatePhotoRows}
+                    className="px-2.5 py-1 text-xs font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md whitespace-nowrap shrink-0"
+                  >
+                    중복 의심 {batchSummary.duplicateRowIds.size}건 제외
+                  </button>
+                )}
+              </div>
+            )}
+
+            {scanError && (
+              <div className="mx-4 sm:mx-6 mt-3 px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2 shrink-0">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span className="leading-relaxed">{scanError}</span>
+              </div>
+            )}
+
             {/* Validation Error Banner */}
             {batchErrorBanner && (
-              <div className="mx-6 mt-4 px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 shrink-0">
+              <div className="mx-4 sm:mx-6 mt-3 sm:mt-4 px-3.5 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 shrink-0">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{batchErrorBanner}</span>
               </div>
             )}
 
-            {/* Spreadsheet Table Area */}
-            <div className="flex-1 overflow-auto px-6 py-4">
+            {/* Spreadsheet Table Area (Desktop) / Card List (Mobile) */}
+            <div className="flex-1 overflow-auto px-4 sm:px-6 py-3.5 sm:py-4">
               {accounts.length === 0 ? (
                 <div className="p-8 text-center border border-slate-200 rounded-lg bg-slate-50">
                   <p className="text-sm font-medium text-slate-900">
@@ -942,7 +1230,195 @@ export function ExpenseModal({
                 </div>
               ) : (
                 <>
-                  <div className="border border-slate-200 rounded-lg overflow-x-auto">
+                  {/* Mobile Card Inputs */}
+                  <div className="md:hidden space-y-3">
+                    {batchRows.map((row, idx) => {
+                      const rowErr = batchAttemptedSubmit
+                        ? batchSummary.rowErrors.get(row.rowId)
+                        : undefined;
+                      const tagNames = row.tagIds
+                        .map((tid) => tagMap.get(tid)?.name)
+                        .filter(Boolean);
+
+                      const isDuplicate = batchSummary.duplicateRowIds.has(row.rowId);
+
+                      return (
+                        <div
+                          key={row.rowId}
+                          className={`border rounded-xl p-3 space-y-2.5 ${
+                            rowErr
+                              ? 'bg-red-50/50 border-red-300'
+                              : isDuplicate
+                              ? 'bg-amber-50/50 border-amber-300'
+                              : 'bg-white border-slate-200'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs font-mono font-semibold tabular-nums text-slate-500">
+                                #{idx + 1}
+                              </span>
+                              {isDuplicate && (
+                                <span className="text-xs font-medium text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-sm">
+                                  중복 의심
+                                </span>
+                              )}
+                              {row.lowConfidence && !isDuplicate && (
+                                <span className="text-xs font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-sm">
+                                  금액·상호 확인
+                                </span>
+                              )}
+                            </div>
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleDuplicateBatchRow(row)}
+                                aria-label={`${idx + 1}행 복제`}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-xs text-slate-500 hover:text-slate-900 bg-slate-50 rounded-md"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>복제</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteBatchRow(row.rowId)}
+                                aria-label={`${idx + 1}행 삭제`}
+                                className="p-1 text-slate-400 hover:text-red-600 rounded-md"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-2">
+                            <input
+                              type="text"
+                              aria-label={`${idx + 1}행 사용처`}
+                              value={row.description}
+                              onChange={(e) =>
+                                updateBatchRow(row.rowId, 'description', e.target.value)
+                              }
+                              placeholder="사용처 / 지출 내용"
+                              maxLength={80}
+                              className={`w-full px-3 py-2 text-sm text-slate-900 bg-white border rounded-lg focus:border-blue-600 focus:outline-none ${
+                                rowErr && !row.description.trim()
+                                  ? 'border-red-400'
+                                  : 'border-slate-200'
+                              }`}
+                            />
+                            <div className="relative">
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                aria-label={`${idx + 1}행 금액`}
+                                value={row.amountInput}
+                                onChange={(e) =>
+                                  updateBatchRow(
+                                    row.rowId,
+                                    'amountInput',
+                                    formatAmountDigits(e.target.value)
+                                  )
+                                }
+                                placeholder="0"
+                                className={`w-full pl-3 pr-8 py-2 text-sm text-right font-mono font-semibold tabular-nums text-slate-900 bg-white border rounded-lg focus:border-blue-600 focus:outline-none ${
+                                  rowErr && parseAmount(row.amountInput) <= 0
+                                    ? 'border-red-400'
+                                    : 'border-slate-200'
+                                }`}
+                              />
+                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">
+                                원
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="date"
+                              aria-label={`${idx + 1}행 날짜`}
+                              value={row.date}
+                              onChange={(e) =>
+                                updateBatchRow(row.rowId, 'date', e.target.value)
+                              }
+                              className="w-full px-2.5 py-2 text-xs font-mono tabular-nums text-slate-900 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                            />
+                            <select
+                              aria-label={`${idx + 1}행 출금 통장`}
+                              value={row.accountId}
+                              onChange={(e) =>
+                                updateBatchRow(row.rowId, 'accountId', e.target.value)
+                              }
+                              className="w-full px-2.5 py-2 text-xs text-slate-900 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                            >
+                              {accounts.map((acc) => (
+                                <option key={acc.id} value={acc.id}>
+                                  {acc.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <select
+                              aria-label={`${idx + 1}행 지출 구분`}
+                              value={row.expenseType}
+                              onChange={(e) =>
+                                updateBatchRow(
+                                  row.rowId,
+                                  'expenseType',
+                                  e.target.value as ExpenseType
+                                )
+                              }
+                              className="w-full px-2.5 py-2 text-xs text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                            >
+                              <option value="variable">변동 지출</option>
+                              <option value="fixed">고정 지출</option>
+                            </select>
+
+                            <button
+                              type="button"
+                              onClick={(e) => handleOpenRowTagPopover(row.rowId, e)}
+                              className={`w-full px-2.5 py-2 text-xs text-left border rounded-lg flex items-center justify-between gap-1.5 transition-colors ${
+                                tagPopover?.rowId === row.rowId
+                                  ? 'border-blue-600 bg-blue-50/40 text-slate-900'
+                                  : 'border-slate-200 bg-white hover:border-slate-400 text-slate-700'
+                              }`}
+                            >
+                              <span className="truncate">
+                                {tagNames.length > 0 ? (
+                                  tagNames.join(' · ')
+                                ) : (
+                                  <span className="text-slate-400">태그 선택</span>
+                                )}
+                              </span>
+                              <TagIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            </button>
+                          </div>
+
+                          <input
+                            type="text"
+                            aria-label={`${idx + 1}행 메모`}
+                            value={row.memo}
+                            onChange={(e) =>
+                              updateBatchRow(row.rowId, 'memo', e.target.value)
+                            }
+                            placeholder="메모 (선택)"
+                            maxLength={120}
+                            className="w-full px-3 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none"
+                          />
+
+                          {rowErr && (
+                            <p className="text-xs font-medium text-red-700">
+                              {idx + 1}번 항목 오류: {rowErr}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Spreadsheet Table */}
+                  <div className="hidden md:block border border-slate-200 rounded-lg overflow-x-auto">
                     <table className="w-full text-left border-collapse min-w-[920px]">
                       <thead>
                         <tr className="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500">
@@ -966,11 +1442,17 @@ export function ExpenseModal({
                             .map((tid) => tagMap.get(tid)?.name)
                             .filter(Boolean);
 
+                          const isDuplicate = batchSummary.duplicateRowIds.has(row.rowId);
+
                           return (
                             <React.Fragment key={row.rowId}>
                               <tr
                                 className={
-                                  rowErr ? 'bg-red-50/50' : 'hover:bg-slate-50/60'
+                                  rowErr
+                                    ? 'bg-red-50/50'
+                                    : isDuplicate
+                                    ? 'bg-amber-50/40 hover:bg-amber-50/70'
+                                    : 'hover:bg-slate-50/60'
                                 }
                               >
                                 <td className="py-2 pl-3 pr-2 text-center font-mono text-xs tabular-nums text-slate-400">
@@ -1131,6 +1613,16 @@ export function ExpenseModal({
                                 </td>
                               </tr>
 
+                              {(isDuplicate || row.lowConfidence) && !rowErr && (
+                                <tr className="bg-amber-50/50">
+                                  <td colSpan={9} className="py-1 pl-11 pr-4 text-xs text-amber-800">
+                                    {isDuplicate
+                                      ? `${idx + 1}번 행 안내: 같은 날짜·금액·사용처가 이미 장부에 있습니다. 중복이면 우측 휴지통으로 제외해 주세요.`
+                                      : `${idx + 1}번 행 안내: 사진에서 일부 글자가 흐려 금액·상호를 한 번 더 확인해 주세요.`}
+                                  </td>
+                                </tr>
+                              )}
+
                               {rowErr && (
                                 <tr className="bg-red-50/70">
                                   <td colSpan={9} className="py-1.5 pl-11 pr-4 text-xs text-red-700">
@@ -1173,8 +1665,8 @@ export function ExpenseModal({
             </div>
 
             {/* Sticky Batch Summary & Submit Footer */}
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 shrink-0">
-              <div className="flex flex-wrap items-center gap-3 text-xs">
+            <div className="px-4 sm:px-6 py-3.5 sm:py-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:pb-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4 shrink-0">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                 <span className="text-slate-600">
                   유효 입력{' '}
                   <strong className="font-mono tabular-nums text-slate-900">
@@ -1199,13 +1691,13 @@ export function ExpenseModal({
                 </span>
                 <span className="text-slate-600">
                   총 합계{' '}
-                  <strong className="text-base font-mono font-semibold tabular-nums text-slate-900 ml-1">
+                  <strong className="text-sm sm:text-base font-mono font-semibold tabular-nums text-slate-900 ml-1">
                     {formatKRW(batchSummary.totalAmount)}
                   </strong>
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center justify-end gap-2 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={onClose}
@@ -1216,7 +1708,7 @@ export function ExpenseModal({
                 <button
                   type="submit"
                   disabled={accounts.length === 0}
-                  className="px-5 py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-40 rounded-lg transition-colors whitespace-nowrap"
+                  className="flex-1 sm:flex-initial px-5 py-2.5 sm:py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-40 rounded-lg transition-colors whitespace-nowrap"
                 >
                   {batchSummary.validCount > 0
                     ? `${batchSummary.validCount}건 일괄 저장`
@@ -1233,7 +1725,7 @@ export function ExpenseModal({
         <div
           ref={popoverRef}
           style={{ top: tagPopover.top, left: tagPopover.left }}
-          className="fixed z-60 w-[280px] bg-white border border-slate-200 rounded-xl shadow-xl p-3 space-y-2.5"
+          className="fixed z-60 w-[280px] max-w-[calc(100vw-24px)] bg-white border border-slate-200 rounded-xl shadow-xl p-3 space-y-2.5"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-800">

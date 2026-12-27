@@ -190,9 +190,9 @@ export function TagsView({
   const activeAccountParam = selectedAccountId === 'all' ? undefined : selectedAccountId;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Top Card: View Switcher + Account Filter Bar + Proportion Bar */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4 sm:space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <div
@@ -398,8 +398,176 @@ export function TagsView({
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <>
+              {/* Mobile Card List */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {tagAnalytics.map(({ tag, amount, count, shareOfTotal, targetPct }) => {
+                  const isOver = targetPct !== null && targetPct > 100;
+                  const isNear = targetPct !== null && targetPct >= 85 && targetPct <= 100;
+                  const isConfirming = confirmDeleteId === tag.id;
+
+                  return (
+                    <div key={tag.id} className="px-4 py-3.5 space-y-2">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => onViewTagLedger(tag.id, activeAccountParam)}
+                          className="inline-flex items-center gap-2 min-w-0 text-left group"
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-xs shrink-0"
+                            style={{ backgroundColor: tag.color }}
+                            aria-hidden="true"
+                          />
+                          <span className="text-sm font-semibold text-slate-900 group-hover:text-blue-600 truncate">
+                            {tag.name}
+                          </span>
+                          <span className="text-xs font-mono tabular-nums text-slate-400 shrink-0">
+                            {count}건
+                          </span>
+                        </button>
+                        <div className="flex items-baseline gap-2 shrink-0">
+                          <span className="text-sm font-mono font-semibold tabular-nums text-slate-900">
+                            {formatKRW(amount)}
+                          </span>
+                          <span className="text-xs font-mono tabular-nums text-slate-500">
+                            {shareOfTotal.toFixed(1)}%
+                          </span>
+                        </div>
+                      </div>
+
+                      {selectedAccount ? (
+                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          {amount > 0 && (
+                            <div
+                              className="h-full rounded-full"
+                              style={{
+                                width: `${Math.min(Math.max(shareOfTotal, 2), 100)}%`,
+                                backgroundColor: tag.color,
+                              }}
+                            />
+                          )}
+                        </div>
+                      ) : tag.monthlyTarget && selectedMonth !== 'all' && targetPct !== null ? (
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-mono tabular-nums text-slate-500">
+                              목표 {formatKRW(tag.monthlyTarget)}
+                            </span>
+                            <span
+                              className={`font-mono tabular-nums font-medium ${
+                                isOver
+                                  ? 'text-red-600'
+                                  : isNear
+                                  ? 'text-amber-600'
+                                  : 'text-slate-700'
+                              }`}
+                            >
+                              {isOver ? '초과 ' : isNear ? '주의 ' : ''}
+                              {targetPct}%
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                              className="h-full rounded-full"
+                              style={{
+                                width: `${Math.min(targetPct, 100)}%`,
+                                backgroundColor: isOver
+                                  ? '#DC2626'
+                                  : isNear
+                                  ? '#D97706'
+                                  : tag.color,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ) : null}
+
+                      <div className="flex items-center justify-end gap-2 pt-0.5">
+                        {isConfirming ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900"
+                            >
+                              취소
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onDeleteTag(tag.id);
+                                setConfirmDeleteId(null);
+                              }}
+                              className="px-3 py-1 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-md"
+                            >
+                              삭제 확인
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onViewTagLedger(tag.id, activeAccountParam)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-600 bg-blue-50/70 hover:bg-blue-50 rounded-md"
+                            >
+                              <span>내역</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onEditTag(tag)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              <span>수정</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(tag.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-red-600 bg-white hover:bg-red-50 border border-slate-200 rounded-md"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>삭제</span>
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {untaggedSummary.count > 0 && (
+                  <div className="px-4 py-3.5 bg-slate-50/50 space-y-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-sm text-slate-600">
+                        태그 미지정{' '}
+                        <span className="font-mono text-xs tabular-nums text-slate-400">
+                          {untaggedSummary.count}건
+                        </span>
+                      </span>
+                      <div className="flex items-baseline gap-2 shrink-0">
+                        <span className="text-sm font-mono font-semibold tabular-nums text-slate-700">
+                          {formatKRW(untaggedSummary.amount)}
+                        </span>
+                        <span className="text-xs font-mono tabular-nums text-slate-500">
+                          {scopedTotal > 0
+                            ? ((untaggedSummary.amount / scopedTotal) * 100).toFixed(1)
+                            : '0.0'}
+                          %
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-400">
+                      지출 내역에서 태그를 지정해 분류할 수 있습니다
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
                     <th className="py-3 pl-6 pr-3 whitespace-nowrap">태그</th>
@@ -579,7 +747,8 @@ export function TagsView({
                   )}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </section>
       ) : (
@@ -600,13 +769,13 @@ export function TagsView({
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-medium text-slate-500">
-                      <th className="py-3 pl-6 pr-4 sticky left-0 bg-slate-50 z-10 whitespace-nowrap min-w-[150px] border-r border-slate-200/70">
+                      <th className="py-2.5 sm:py-3 pl-3.5 sm:pl-6 pr-2.5 sm:pr-4 sticky left-0 bg-slate-50 z-10 whitespace-nowrap min-w-[112px] sm:min-w-[150px] border-r border-slate-200/70">
                         태그
                       </th>
                       {accounts.map((acc) => (
                         <th
                           key={acc.id}
-                          className="py-3 px-4 text-right whitespace-nowrap min-w-[140px]"
+                          className="py-2.5 sm:py-3 px-3 sm:px-4 text-right whitespace-nowrap min-w-[108px] sm:min-w-[140px]"
                         >
                           <div className="inline-flex items-center justify-end gap-1.5 text-slate-800 font-semibold">
                             <span
@@ -616,12 +785,12 @@ export function TagsView({
                             />
                             <span>{acc.name}</span>
                           </div>
-                          <div className="text-[11px] font-normal text-slate-400 mt-0.5">
+                          <div className="text-xs sm:text-[11px] font-normal text-slate-400 mt-0.5">
                             {acc.bankName}
                           </div>
                         </th>
                       ))}
-                      <th className="py-3 pl-4 pr-6 text-right whitespace-nowrap min-w-[140px] border-l border-slate-200/70 text-slate-800 font-semibold">
+                      <th className="py-2.5 sm:py-3 pl-3 sm:pl-4 pr-3.5 sm:pr-6 text-right whitespace-nowrap min-w-[108px] sm:min-w-[140px] border-l border-slate-200/70 text-slate-800 font-semibold">
                         태그 합계
                       </th>
                     </tr>
@@ -630,18 +799,18 @@ export function TagsView({
                   <tbody className="divide-y divide-slate-100 text-sm">
                     {matrixData.rows.map((row) => (
                       <tr key={row.tag.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-3 pl-6 pr-4 sticky left-0 bg-white z-10 whitespace-nowrap border-r border-slate-100">
+                        <td className="py-3 pl-3.5 sm:pl-6 pr-2.5 sm:pr-4 sticky left-0 bg-white z-10 whitespace-nowrap border-r border-slate-100">
                           <button
                             type="button"
                             onClick={() => onViewTagLedger(row.tag.id)}
-                            className="inline-flex items-center gap-2 group"
+                            className="inline-flex items-center gap-1.5 sm:gap-2 group"
                           >
                             <span
                               className="w-2.5 h-2.5 rounded-xs shrink-0"
                               style={{ backgroundColor: row.tag.color }}
                               aria-hidden="true"
                             />
-                            <span className="font-medium text-slate-900 group-hover:text-blue-600 transition-colors">
+                            <span className="text-xs sm:text-sm font-medium text-slate-900 group-hover:text-blue-600 transition-colors">
                               {row.tag.name}
                             </span>
                           </button>
@@ -650,7 +819,7 @@ export function TagsView({
                         {row.perAccount.map((cell) => (
                           <td
                             key={cell.accountId}
-                            className="py-3 px-4 text-right font-mono text-xs tabular-nums whitespace-nowrap"
+                            className="py-3 px-3 sm:px-4 text-right font-mono text-xs tabular-nums whitespace-nowrap"
                           >
                             {cell.amount > 0 ? (
                               <button
@@ -667,7 +836,7 @@ export function TagsView({
                           </td>
                         ))}
 
-                        <td className="py-3 pl-4 pr-6 text-right font-mono text-xs font-semibold tabular-nums text-slate-900 whitespace-nowrap border-l border-slate-100">
+                        <td className="py-3 pl-3 sm:pl-4 pr-3.5 sm:pr-6 text-right font-mono text-xs font-semibold tabular-nums text-slate-900 whitespace-nowrap border-l border-slate-100">
                           {row.totalAmount > 0 ? (
                             <button
                               type="button"
@@ -685,7 +854,7 @@ export function TagsView({
 
                     {matrixData.untaggedTotalCount > 0 && (
                       <tr className="bg-slate-50/40">
-                        <td className="py-3 pl-6 pr-4 sticky left-0 bg-slate-50/80 z-10 whitespace-nowrap text-slate-500 text-sm border-r border-slate-100">
+                        <td className="py-3 pl-3.5 sm:pl-6 pr-2.5 sm:pr-4 sticky left-0 bg-slate-50/90 z-10 whitespace-nowrap text-slate-500 text-xs sm:text-sm border-r border-slate-100">
                           태그 미지정
                         </td>
                         {accounts.map((acc) => {
@@ -693,7 +862,7 @@ export function TagsView({
                           return (
                             <td
                               key={acc.id}
-                              className="py-3 px-4 text-right font-mono text-xs tabular-nums text-slate-500 whitespace-nowrap"
+                              className="py-3 px-3 sm:px-4 text-right font-mono text-xs tabular-nums text-slate-500 whitespace-nowrap"
                             >
                               {cell && cell.amount > 0 ? formatKRW(cell.amount) : (
                                 <span className="text-slate-300">-</span>
@@ -701,7 +870,7 @@ export function TagsView({
                             </td>
                           );
                         })}
-                        <td className="py-3 pl-4 pr-6 text-right font-mono text-xs font-semibold tabular-nums text-slate-600 whitespace-nowrap border-l border-slate-100">
+                        <td className="py-3 pl-3 sm:pl-4 pr-3.5 sm:pr-6 text-right font-mono text-xs font-semibold tabular-nums text-slate-600 whitespace-nowrap border-l border-slate-100">
                           {formatKRW(matrixData.untaggedTotalAmount)}
                         </td>
                       </tr>
@@ -710,21 +879,22 @@ export function TagsView({
 
                   <tfoot>
                     <tr className="border-t-2 border-slate-200 bg-slate-50">
-                      <td className="py-3.5 pl-6 pr-4 sticky left-0 bg-slate-50 z-10 text-xs font-semibold text-slate-900 whitespace-nowrap border-r border-slate-200/70">
-                        실제 통장 총 출금 (중복 제외)
+                      <td className="py-3 sm:py-3.5 pl-3.5 sm:pl-6 pr-2.5 sm:pr-4 sticky left-0 bg-slate-50 z-10 text-xs font-semibold text-slate-900 whitespace-nowrap border-r border-slate-200/70">
+                        <span className="sm:hidden">실제 총 출금</span>
+                        <span className="hidden sm:inline">실제 통장 총 출금 (중복 제외)</span>
                       </td>
                       {accounts.map((acc) => {
                         const actual = accountActualTotals.byAccount.get(acc.id) ?? 0;
                         return (
                           <td
                             key={acc.id}
-                            className="py-3.5 px-4 text-right font-mono text-xs font-semibold tabular-nums text-slate-900 whitespace-nowrap"
+                            className="py-3 sm:py-3.5 px-3 sm:px-4 text-right font-mono text-xs font-semibold tabular-nums text-slate-900 whitespace-nowrap"
                           >
                             {formatKRW(actual)}
                           </td>
                         );
                       })}
-                      <td className="py-3.5 pl-4 pr-6 text-right font-mono text-sm font-bold tabular-nums text-slate-900 whitespace-nowrap border-l border-slate-200/70">
+                      <td className="py-3 sm:py-3.5 pl-3 sm:pl-4 pr-3.5 sm:pr-6 text-right font-mono text-xs sm:text-sm font-bold tabular-nums text-slate-900 whitespace-nowrap border-l border-slate-200/70">
                         {formatKRW(accountActualTotals.grandTotal)}
                       </td>
                     </tr>
@@ -732,7 +902,7 @@ export function TagsView({
                 </table>
               </div>
 
-              <div className="px-6 py-3 border-t border-slate-100 text-xs text-slate-500">
+              <div className="px-4 sm:px-6 py-3 border-t border-slate-100 text-xs text-slate-500">
                 한 건의 지출에 여러 태그가 연결된 경우 각 태그 행에 모두 표시되며, 맨 아래 행은 중복을 제외한 통장별 실제 출금 총액입니다.
               </div>
             </>

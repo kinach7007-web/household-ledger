@@ -200,7 +200,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
   const browserPermission = supportsWebNotification() ? Notification.permission : 'unsupported';
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+    <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4 sm:space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
@@ -248,7 +248,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
             </span>
           )}
         </span>
-        <span className="font-mono text-[11px] text-slate-500">PC·휴대폰 계정 동기화</span>
+        <span className="font-mono text-xs text-slate-500">PC·휴대폰 계정 동기화</span>
       </div>
 
       {errorMsg && (
@@ -284,7 +284,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
                     }`}
                   >
                     <div className="text-xs leading-tight">{opt.label}</div>
-                    <div className="text-[10px] text-slate-400 mt-0.5">{opt.sub}</div>
+                    <div className="text-xs text-slate-500 mt-0.5">{opt.sub}</div>
                   </button>
                 );
               })}
@@ -313,7 +313,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
           <button
             type="submit"
             disabled={saving}
-            className="px-4 py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
+            className="w-full sm:w-auto px-4 py-2.5 sm:py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
           >
             {saving ? '저장 중...' : '알림 설정 저장'}
           </button>
@@ -375,12 +375,12 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
           <button
             type="button"
             disabled={pushBusy || (!pushSupported && !isIOS)}
             onClick={() => void handleToggleDevicePush()}
-            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 ${
+            className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 ${
               isSubscribed
                 ? 'text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300'
                 : 'text-white bg-blue-600 hover:bg-blue-700'
@@ -403,7 +403,7 @@ export function ReminderSettingsCard({ expenses, onShowToast }: ReminderSettings
             type="button"
             disabled={testingPush || deviceCount === 0}
             onClick={() => void handleSendTestPush()}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
           >
             <Send className="w-3.5 h-3.5 text-slate-500" />
             <span>{testingPush ? '발송 중...' : '테스트 푸시 보내기'}</span>
