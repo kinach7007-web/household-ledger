@@ -119,6 +119,14 @@
   padding-top: env(safe-area-inset-top);
 }
 
+/* iOS standalone web apps apply a soft top edge blur slightly below safe-area-inset-top;
+   add extra breathing room so the tri-color stripe and header text remain crisp. */
+@media (display-mode: standalone) {
+  .pt-safe {
+    padding-top: calc(env(safe-area-inset-top) + 18px);
+  }
+}
+
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }
